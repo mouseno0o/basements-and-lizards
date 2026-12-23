@@ -265,8 +265,12 @@ Apple|1|#d03a2a
 Bread|2|#d0a060
 Roast Leg|4|#a0602a
 Fish|2|#90b0c0
-`,p=>({id:slug(p[0]),n:p[0],price:+p[1],c:p[2],type:/Apple|Bread|Roast|Fish/.test(p[0])?'food':'mat'}));
-export const FOOD={apple:8,bread:14,roast_leg:28,fish:12};
+Corn|1|#f0c040
+Cabbage|1|#8ac070
+Pumpkin|3|#e08020
+Seeds|1|#4a4038
+`,p=>({id:slug(p[0]),n:p[0],price:+p[1],c:p[2],type:/^(Apple|Bread|Roast Leg|Fish|Corn|Cabbage|Pumpkin|Seeds)$/.test(p[0])?'food':'mat'}));
+export const FOOD={apple:8,bread:14,roast_leg:28,fish:12,corn:10,cabbage:9,pumpkin:18,seeds:6};
 export const ITEMS={...WEAPONS,...ARMOURS,...RELICS,...POTIONS,...MATS};
 for(const k in ITEMS)ITEMS[k].id=k;
 // out | qty | coins | materials

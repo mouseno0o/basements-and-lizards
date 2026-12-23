@@ -12,19 +12,19 @@ function at(T,t){if(!T||!T.length)return null;let i=0;while(i<T.length&&T[i][0]<
 // ---- stances: r, l = hands; aim = where the weapon points; p = lean; clip = the pose underneath
 const staffy=k=>k=='staff'||k=='lute';
 const GUARD={
- swordsman:(k,sh)=>sh?{r:[.4,1.16,.02],l:[-.13,1.24,.4],aim:[.12,.75,.5],p:.05}:/sword|mace|axe|rapier/.test(k)&&k!='greataxe'?{r:[.36,1.2,.12],aim:[-.1,.85,.4]}:{p:.05},
+ swordsman:(k,sh)=>sh?{r:[.4,1.16,.02],l:[.0,1.2,.38],aim:[.12,.75,.5],p:.05}:/sword|mace|axe|rapier/.test(k)&&k!='greataxe'?{r:[.36,1.2,.12],aim:[-.1,.85,.4]}:{p:.05},
  archer:k=>k=='bow'?{l:[-.3,1.02,.36],r:[-.06,1.0,.26],p:.08}:k=='dagger'?{r:[.24,1.1,.34],l:[-.24,1.2,.36],p:.1}:{},
  mage:k=>staffy(k)?{r:[.36,1.06,.28],l:[-.3,1.36,.46],aim:[0,1,.08],p:-.02}:{r:[.26,1.15,.3],l:[-.28,1.38,.45]},
  monk:k=>k=='fist'?{l:[-.08,1.36,.44],r:[.12,1.2,.25],p:.1,bob:1}:k=='bo'?{r:[.24,1.12,.22],aim:[-.75,.35,.5]}:{},
- cleric:(k,sh)=>staffy(k)?{r:[.33,1.12,.34],l:[-.02,1.22,.23],aim:[0,1,.04]}:sh?{r:[.38,1.3,.0],l:[-.16,1.2,.36],aim:[.1,1,-.1]}:{r:[.36,1.22,.1],aim:[0,1,.2]},
+ cleric:(k,sh)=>staffy(k)?{r:[.33,1.12,.34],l:[-.02,1.22,.23],aim:[0,1,.04]}:sh?{r:[.38,1.3,.0],l:[.0,1.18,.36],aim:[.1,1,-.1]}:{r:[.36,1.22,.1],aim:[0,1,.2]},
  rogue:k=>k=='dagger'?{l:[-.2,1.04,.4],r:[.34,1.16,-.02],aim2:[.55,-.1,.75],aim:[.2,.25,.95],p:.3,bob:.6}:k=='rapier'?{r:[.16,1.2,.44],l:[-.38,1.36,-.26],aim:[-.05,.22,1],p:.03}:{p:.14},
  druid:k=>staffy(k)?{r:[.26,.94,.3],l:[-.2,1.24,.34],aim:[-.62,.7,.25],p:.12}:{r:[.3,1.0,.2],p:.12}};
 // weapon up against a blow. brace: where the other hand steadies the weapon, metres along it
-export const BLOCK=(k,sh)=>sh?{r:[.4,1.2,-.06],l:[.0,1.32,.46],a:[.25,.85,-.35],p:.1,d:.13,w:-.34}:k=='great'?{r:[.32,1.1,.36],a:[-.86,.5,.1],brace:.72,p:.06,d:.14,w:.1}:TWO.test(k)?{r:[.3,1.2,.42],a:[-.96,.26,.04],brace:.5,p:.08,d:.14,w:.06}:k=='dagger'?{r:[.1,1.3,.44],l:[-.1,1.28,.48],a:[-.62,.76,.16],a2:[.62,.76,.16],p:.14,d:.15,w:0}:k=='fist'?{r:[.09,1.46,.32],l:[-.09,1.44,.36],p:.18,d:.14,w:.12}:k=='rapier'?{r:[.2,1.24,.5],l:[-.36,1.3,-.2],a:[-.42,.88,.2],p:.02,d:.1,w:-.3}:k=='bow'?{r:[.16,1.12,.3],l:[-.04,1.3,.5],a:[.7,.7,.1],p:.1,d:.12,w:.2}:k=='xbow'?{r:[.22,1.22,.36],l:[-.12,1.3,.44],p:.08,d:.12,w:.1}:{r:[.24,1.14,.44],a:[-.74,.66,.12],brace:.56,p:.08,d:.14,w:.12};
+export const BLOCK=(k,sh)=>sh?{r:[.4,1.2,-.06],l:[.12,1.36,.4],a:[.25,.85,-.35],p:.1,d:.13,w:-.34}:k=='great'?{r:[.32,1.1,.36],a:[-.86,.5,.1],brace:.72,p:.06,d:.14,w:.1}:TWO.test(k)?{r:[.3,1.2,.42],a:[-.96,.26,.04],brace:.5,p:.08,d:.14,w:.06}:k=='dagger'?{r:[.1,1.3,.44],l:[-.1,1.28,.48],a:[-.62,.76,.16],a2:[.62,.76,.16],p:.14,d:.15,w:0}:k=='fist'?{r:[.09,1.46,.32],l:[-.09,1.44,.36],p:.18,d:.14,w:.12}:k=='rapier'?{r:[.2,1.24,.5],l:[-.36,1.3,-.2],a:[-.42,.88,.2],p:.02,d:.1,w:-.3}:k=='bow'?{r:[.16,1.12,.3],l:[-.04,1.3,.5],a:[.7,.7,.1],p:.1,d:.12,w:.2}:k=='xbow'?{r:[.22,1.22,.36],l:[-.12,1.3,.44],p:.08,d:.12,w:.1}:{r:[.24,1.14,.44],a:[-.74,.66,.12],brace:.56,p:.08,d:.14,w:.12};
 const TWO=/spear|bo$|staff|scythe|greataxe|hammer|lute/;
 // while running: v is pace
 const RUN={rogue:(k,v)=>v>5.2?{l:[-.4,.98,-.42],r:[.4,.98,-.42],aim:[.1,-.05,-1],aim2:[-.1,-.05,-1],p:.3}:{p:.14},
- swordsman:(k,v,sh)=>sh?{l:[-.17,1.14,.34],p:.03}:{},cleric:(k,v,sh)=>staffy(k)?{r:[.34,1.05,.24],aim:[0,1,v>4?.35:.06]}:sh?{l:[-.17,1.12,.33]}:{},
+ swordsman:(k,v,sh)=>sh?{l:[-.24,1.06,.24],p:.03}:{},cleric:(k,v,sh)=>staffy(k)?{r:[.34,1.05,.24],aim:[0,1,v>4?.35:.06]}:sh?{l:[-.24,1.05,.23]}:{},
  mage:(k,v)=>staffy(k)?{r:[.36,1.02,.22],aim:[0,1,v>4?.45:.06],p:v>5?.08:0}:{},druid:(k,v)=>staffy(k)?{r:[.34,.98,.2],aim:[-.1,.6,v>4?.8:.3],p:v>5?.12:.04}:{},monk:(k,v)=>({p:v>5?.05:-.02}),archer:(k,v)=>({p:v>5?.12:.04})};
 // at ease with the weapon still out
 const REST={mage:k=>staffy(k)?{r:[.36,1.0,.26],aim:[0,1,.03]}:{},cleric:k=>staffy(k)?{r:[.34,1.02,.27],aim:[0,1,.03]}:{},druid:k=>staffy(k)?{r:[.16,1.04,.3],l:[-.02,1.1,.31],aim:[0,1,.02],p:.05}:{},monk:()=>({r:[.05,1.02,-.2],l:[-.05,1.0,-.2],p:-.02}),rogue:()=>({p:.06}),archer:()=>({}),swordsman:()=>({})};
@@ -58,30 +58,57 @@ const SETS={swordsman:{sword:[L('cutR','A',.2,.5,0,1.3,1.25),L('cutL','B',.2,.5,
 const HV={sword:L('leap','K',.5,1.05,.5,1,2.3,{slam:1}),great:L('leap','K',.56,1.2,.6,1.05,2.4,{slam:1.5}),greataxe:L('leap','K',.56,1.2,.6,1.1,2.4,{slam:1.5}),hammer:L('leap','K',.58,1.25,.6,1.15,2.45,{slam:1.7}),axe:L('leap','K',.5,1.05,.5,1,2.3,{slam:1}),mace:L('leap','K',.5,1.05,.5,1,2.3,{slam:1}),
  spear:L('pike','D',.42,.95,1.4,.6,2.3,{dash:1}),bo:L('gO','K',.4,.95,.7,1,2.2,{slam:1}),scythe:L('gL','B',.52,1.05,.8,3.2,2.25,{whirl:2}),dagger:L('dLeap','K',.46,.98,.8,.9,2.3,{leap:1}),rapier:L('thrust','D',.38,.9,1.4,.6,2.35,{dash:1}),fist:L('palm','X',.4,.9,1.1,1,2.3,{palm:1})};
 const HVC={cleric:{mace:L('leap','K',.52,1.1,.5,1,2.35,{smite:2})},monk:{fist:L('palm','X',.4,.9,1.2,1,2.35,{palm:1})}};
-export const lightSet=(cls,k)=>SETS[cls]?.[k]||KINDS[k]||KINDS.sword;export const heavyMove=(cls,k)=>HVC[cls]?.[k]||HV[k]||HV.sword;
+// The swordsman's school, and what each path makes of it. again: more cuts inside the same move, as shares of the way from contact to the end.
+const WH=(m={})=>L('whirl','B',.29,.68,.35,3.2,1.65,{whirl:1,...m}),CR=(m={})=>L('crash','K',.42,.98,.4,1.1,2.35,{slam:1,...m}),EI=(m={})=>L('eight','A',.21,.72,.1,1.35,.95,{again:[.5],...m});
+const RAM=L('ram','D',.34,.86,.9,.9,2.0,{bash:1,ram:1,stun:1});
+const SWORD={
+ base:[L('cutR','A',.2,.5,0,1.3,1.25),L('cutL','B',.2,.5,0,1.35,1.3),L('bash','J',.19,.5,.15,1,1.0,{bash:1}),WH(),CR()],
+ knight:[L('cutR','A',.2,.48,0,1.3,1.3),L('shUp','H',.24,.56,.15,1,1.25,{bash:1,up:1}),EI(),L('bash','J',.18,.46,.2,1,1.05,{bash:1}),CR({slam:1.3})],
+ royal:[EI(),L('flurry','X',.2,.82,.55,.6,.7,{again:[.36,.7]}),L('bash','J',.18,.46,.2,1,1.05,{bash:1}),WH({whirl:-1,ghost:1}),CR({slam:1.1,ghost:1})],
+ paladin:[L('cutR','A',.2,.5,0,1.3,1.35),L('cutL','B',.2,.5,0,1.35,1.4),L('shUp','H',.24,.56,.15,1,1.3,{bash:1,up:1}),L('judge','K',.4,.96,.35,1.1,2.3,{smite:1})],
+ crusader:[L('cruci','B',.23,.84,.2,1.4,1.1,{again:[.5],cross:1}),WH({fire:1}),L('shUp','H',.23,.54,.15,1,1.3,{bash:1,up:1}),L('judge','K',.38,.92,.4,1.2,2.5,{smite:1.7,cross:1})]};
+const SWHV={base:null,knight:RAM,royal:L('flurry','D',.36,1.06,1.1,.7,1.0,{again:[.36,.7],dash:1,ghost:1}),paladin:L('judge','K',.52,1.16,.6,1.2,2.4,{smite:2}),crusader:L('cruci','K',.5,1.24,.6,1.5,1.45,{again:[.5],cross:2,slam:.8})};
+const TW2={base:0,knight:{slam:1.4},royal:{slam:1.2,ghost:1},paladin:{smite:1.2},crusader:{smite:1.8,cross:1}};
+const TWOS=s=>[GR[0],GR[1],L('gL','B',.32,.76,.35,3.2,1.8,{whirl:1,...(s=='crusader'?{fire:1}:{})}),L('gO','K',.38,.92,.35,1.05,2.3,TW2[s]||{slam:1.2})],TWOC={};
+const line=ups=>['crusader','royal','paladin','knight'].find(u=>ups?.includes(u))||'base';
+// colours for the paths of every class: the arc of the finishing blow and the ring under it
+export const PATHC={knight:'#bcd2ff',royal:'#ffcf60',paladin:'#ffe890',crusader:'#fff0b8',assassin:'#ff5a70',monarch:'#8a4aff',drunken:'#ffa040',kensei:'#e8f0ff',crawler:'#a060ff',priest:'#fff4c0',bard:'#ff8ac8',talker:'#8ae8dc',dream:'#c8a0ff',elemental:'#60e0c0',flint:'#ff7a30',seawraith:'#50b8ff',stalker:'#7ad080',sniper:'#b0f0b0',nyx:'#9a70ff',sorcerer:'#70a8ff',witch:'#b8f060',supreme:'#6a80ff',hexblood:'#ff4a70',darkmage:'#a050ff'};
+export const pathOfUps=ups=>ups?.length?[...ups].reverse().find(u=>PATHC[u]):null;
+export const lightSet=(cls,k,ups)=>{if(cls=='swordsman'){const s=line(ups);if(k=='sword'||k=='axe'||k=='mace')return SWORD[s];if(/^(great|greataxe|hammer)$/.test(k))return TWOC[s]??=TWOS(s)}return SETS[cls]?.[k]||KINDS[k]||KINDS.sword};export const heavyMove=(cls,k,ups)=>cls=='swordsman'&&/^(sword|axe|mace)$/.test(k)&&SWHV[line(ups)]||HVC[cls]?.[k]||HV[k]||HV.sword;
 // bolts from a staff: [hands, clip under the legs, extra]
 const BOLT={mage:['mSweep','mPalm','mOver'],cleric:['cRaise','mSweep'],druid:['dScoop','mOver','dScoop']};
 export const boltMove=(cls,n)=>{const L=BOLT[cls]||BOLT.mage;return L[n%L.length]};
 // which way the edge travels, for the mark it leaves: [right, up]
-export const CUT={cutR:[-1,-.75],cutL:[1,.3],rise:[-.45,1],over:[-.08,-1],gR:[-1,-.45],gL:[1,.12],gO:[0,-1],leap:[0,-1],reap:[-.1,-1],dR:[-1,-.7],dL:[1,-.7],dX:[1,.1],dSpin:[1,0],dLeap:[.15,-1],spin:[1,0]};
+export const CUT={cutR:[-1,-.75],cutL:[1,.3],rise:[-.45,1],over:[-.08,-1],gR:[-1,-.45],gL:[1,.12],gO:[0,-1],leap:[0,-1],crash:[-.05,-1],judge:[0,-1],whirl:[1,.12],eight:[-1,-.6],cruci:[1,.05],reap:[-.1,-1],dR:[-1,-.7],dL:[1,-.7],dX:[1,.1],dSpin:[1,0],dLeap:[.15,-1],spin:[1,0]};
+let CB1=null;
 const bodyDir=(yaw,r,u,f=0)=>{const s=Math.sin(yaw),c=Math.cos(yaw);return V3(-r*c+f*s,u,r*s+f*c)};
 // what the blow does to the air and the ground, whether or not it lands
 export function swingFx(cls,h,mv){const F=G.fx,p=h.pos,x=mv.x||{},y=h.yaw,f=(d,u=0)=>V3(p.x+Math.sin(y)*d,p.y+u,p.z+Math.cos(y)*d);const gr=q=>{q.y=G.zone.ground(q.x,q.z,q.y+1);return q};
-  if(x.slam){const q=gr(f(1.55+(mv.reach||0)*.5)),s=x.slam;F.crack(q,1.1+s*.9,cls=='druid'?'#8ad05a':'#ff8a3a',2.6,.7);F.dust(q,6+s*8,G.zone.dustC||'#b8a68a',.7+s*.4);F.shards(V3(q.x,q.y+.1,q.z),'#7a6a58',4+s*6,{soft:1,sp:3+s*2,up:3+s*2,size:.09,i:1,floor:q.y+.03});F.ring(q,1.4+s,'#ffd8a0',.32);F.shake(.12+s*.14);if(s>.9)Audio.sfx('stomp',null,.7)}
+  // the air itself is cut: a bright arc that hangs for a moment along the path of the edge
+  const path=pathOfUps(h.look?.().ups||(h==G.hero?G.s.ups:null)),pc=PATHC[path]||h.tc||'#ffd0a0',n=h.nth||0,fin=mv.heavy||mv.k>1.6;
+  if(cls=='swordsman'&&!x.bash||path&&fin&&CUT[mv.m]){const d=n&&mv.m=='eight'?[1,.7]:n&&mv.m=='cruci'?[0,-1]:CUT[mv.m];if(d){const o=V3(p.x,p.y+(Math.abs(d[1])>.8?1.05:1.2),p.z),tilt=Math.atan2(d[1],Math.abs(d[0])<.12?.06:d[0]),R1=h.rch()+.5+(mv.reach||0)*.5;for(const [k,a,c] of fin?[[1,1,pc],[.8,.8,'#ffffff'],[1.22,.45,pc]]:[[1,.9,pc],[.82,.5,'#ffffff']])F.slashArc(o,y,R1*k,c,fin?.34:.24,{tilt:x.whirl?.1:-tilt,a});if(x.whirl)for(const q of [2.1,4.2])F.slashArc(o,y+q*Math.sign(x.whirl),R1,pc,.32,{tilt:.08,a:.7})}
+   if(/flurry/.test(mv.m)){const q=f(1.7,[1.42,1.22,1.5][n]||1.4);F.shock(q,.55,pc,.18);F.burst(q,{n:9,c:pc,c2:'#fff',sp:1,dx:Math.sin(y)*15,dz:Math.cos(y)*15,kind:1,size:.06,life:.22,i:3})}}
+  if(x.ghost)F.ghost(h.actor,pc,.36,{a:.4});
+  if(x.up){const q=f(1,1.5);F.shock(q,1,pc,.24);F.burst(q,{n:16,c:pc,c2:'#fff',sp:2.5,up:7,kind:1,size:.07,life:.4,i:3})}
+  if(x.ram){const q=f(1.1,1.2);F.shock(q,1.9,pc,.34);F.burst(q,{n:24,c:'#fff',c2:pc,sp:5,dx:Math.sin(y)*8,dz:Math.cos(y)*8,kind:1,size:.08,life:.4,i:3});F.dust(p,14,G.zone.dustC||'#b8a68a',1.2);F.light(q,pc,18,8,.2);F.shake(.32);Audio.sfx('stomp',null,.7)}
+  if(x.fire)for(let i=0;i<16;i++){const a=i/16*PI*2,q=V3(p.x+Math.sin(a)*2.1,p.y+.9+Math.sin(i*2)*.25,p.z+Math.cos(a)*2.1);F.p(q.x,q.y,q.z,{c:'#fff2b0',c2:'#ff9a30',vx:Math.cos(a)*4,vz:-Math.sin(a)*4,vy:1.2,size:.26,life:.5,i:2.4,kind:4})}
+  if(x.cross&&(n||mv.m=='judge')){const q=f(1.9,1.5),s=.62+x.cross*.18;const m=new THREE.Group(),mt=F.basic(pc,.95),m2=F.basic('#ffffff',.95);for(const [w,hh,oy,M] of [[.2,2.6,0,mt],[1.7,.2,.42,mt],[.07,2.4,0,m2],[1.5,.07,.42,m2]]){const b=new THREE.Mesh(CB1??=new THREE.PlaneGeometry(1,1),M);b.scale.set(w*s,hh*s,1);b.position.y=oy*s;m.add(b)}for(const M of [mt,m2])M.side=THREE.DoubleSide;m.position.copy(q);m.rotation.y=y;F.temp(m,.75,(m,u)=>{const e=1-(1-u)**3;m.scale.setScalar(.6+e*.6);m.position.set(q.x+Math.sin(y)*e*1.4,q.y+u*.25,q.z+Math.cos(y)*e*1.4);mt.opacity=.95*(1-u*u);m2.opacity=.95*(1-u)});F.light(q,pc,9,7,.3);F.burst(q,{n:20,c:'#fff6d0',c2:pc,sp:5,size:.1,life:.7,kind:4,i:2.4,grav:3});Audio.sfx('holy',null,.45)}
+  if(fin&&path&&cls!='swordsman'){const q=gr(f(1.2));F.ring(q,1.7,pc,.4);F.burst(V3(q.x,q.y+.5,q.z),{n:16,c:pc,c2:'#fff',sp:4,up:2.5,size:.11,life:.6,kind:4,i:2.2,grav:4});F.light(q,pc,12,7,.2)}
+  if(x.slam){const q=gr(f(1.55+(mv.reach||0)*.5)),s=x.slam;F.crack(q,1.1+s*.9,cls=='druid'?'#8ad05a':cls=='swordsman'&&path?pc:'#ff8a3a',2.6,.7);F.dust(q,6+s*8,G.zone.dustC||'#b8a68a',.7+s*.4);F.shards(V3(q.x,q.y+.1,q.z),'#7a6a58',4+s*6,{soft:1,sp:3+s*2,up:3+s*2,size:.09,i:1,floor:q.y+.03});F.ring(q,1.4+s,'#ffd8a0',.32);F.shake(.12+s*.14);if(s>.9)Audio.sfx('stomp',null,.7)}
   if(x.smite){const q=gr(f(1.5)),s=x.smite;F.sigil(q,1.1+s*.7,'#ffe08a',1.1,{n:8,m:3,c2:'#fff'});F.pillar(q,.34+s*.2,'#ffe9a0',.5,8+s*4);F.shafts(q,1+s*.4,'#ffe9a0',.8,6,3+s);F.burst(V3(q.x,q.y+.4,q.z),{n:14,c:'#fff0b0',sp:4,up:3,size:.12,life:.8,kind:4,i:2.4,grav:4});Audio.sfx('holy',null,.35+s*.2);if(s>1)F.shake(.3)}
   if(x.kick){F.shock(V3(p.x,p.y+1.05,p.z),h.rch()+.5,'#ffb04a',.34,{flat:.12});F.dust(p,7)}
   if(x.palm){const q=f(1.1,1.3);for(let i=0;i<3;i++)F.sigil(f(1+i*.55,1.3),.55+i*.35,'#ffb04a',.34+i*.09,{up:y,n:8,m:3,in:.08});F.shock(q,2.3,'#ffc060',.36);F.burst(q,{n:26,c:'#ffd890',sp:6,dx:Math.sin(y)*9,dz:Math.cos(y)*9,kind:1,size:.09,life:.4,i:3});F.dust(gr(f(1.6)),14,'#c8b088',1.2);F.light(q,'#ffb04a',22,9,.25);F.shake(.35);Audio.sfx('boom',null,.5)}
   if(x.leap){F.dust(gr(f(1)),10);F.ghost(h.actor,'#7a5ab0',.4,{a:.35});F.smoke(f(.6,.4),8,'#2a2236',.8)}
-  if(x.dash){F.burst(f(1.6,1.2),{n:12,c:'#e8f0ff',sp:1.5,dx:Math.sin(y)*12,dz:Math.cos(y)*12,kind:1,size:.07,life:.3,i:2.4});F.dust(p,8)}
-  if(x.bash){const q=f(.95,1.25);F.sigil(q,.62,cls=='cleric'?'#ffe08a':'#ffb070',.24,{up:y,n:8,m:2,in:.05,a:.7});F.ring(gr(f(.6)),1.1,'#ffd8a0',.25)}
+  if(x.dash&&!n){F.burst(f(1.6,1.2),{n:12,c:'#e8f0ff',sp:1.5,dx:Math.sin(y)*12,dz:Math.cos(y)*12,kind:1,size:.07,life:.3,i:2.4});F.dust(p,8)}
+  if(x.bash){const q=f(.95,1.25);F.sigil(q,.62,cls=='cleric'?'#ffe08a':path?pc:'#ffb070',.24,{up:y,n:8,m:2,in:.05,a:.7});F.ring(gr(f(.6)),1.1,'#ffd8a0',.25)}
   if(cls=='rogue'&&(x.whirl||mv.m=='dX'))F.ghost(h.actor,'#6a5aa8',.3,{a:.3});
   if(cls=='druid')F.burst(f(1.3,1.1),{n:x.whirl?20:8,c:'#9ad86a',c2:'#4a7a2a',sp:x.whirl?5:3,r:.5,size:.12,life:.9,kind:5,spin:3,grav:2.5,i:1.1});
   if(cls=='cleric'&&!x.smite)F.burst(f(1.2,1.2),{n:5,c:'#fff0b0',sp:1.8,size:.09,life:.6,kind:4,i:2})}
 // the mark on whoever was struck
 export function hitFx(cls,h,u,mv,crit,c){const F=G.fx,m=mv.m,b=Math.min(u.h*.62,2.1),y=Math.atan2(u.pos.x-h.pos.x,u.pos.z-h.pos.z);const p=V3(u.pos.x-Math.sin(y)*u.r*.8,u.pos.y+(u.alt||0)+b,u.pos.z-Math.cos(y)*u.r*.8),L=(mv.heavy?2:1.25)*(crit?1.25:1)*(u.r>1.2?1.4:1);const d=CUT[m];
   if(/dX|dLeap/.test(m))for(const s of [-1,1])F.cut(p,bodyDir(y,s,-.8),L,c);else if(d){F.cut(p,bodyDir(y,d[0],d[1]),L,c);if(crit)F.cut(p,bodyDir(y,-d[1],d[0]),L*.8,c)}
-  else if(/thrust|pike/.test(m)){F.cut(p,bodyDir(y,.25,.1,1),L*.9,c);F.p(p.x,p.y,p.z,{c,size:.9,life:.16,kind:4,i:3,grow:1.6})}
-  else if(/jab|cross|upper|palm|kick|bash|hookL/.test(m)){F.shock(p,mv.heavy?1.3:.6,cls=='monk'?'#ffc060':'#ffe0b0',.22);F.p(p.x,p.y,p.z,{c:cls=='monk'?'#ffd080':'#fff',size:mv.heavy?1.6:.9,life:.18,kind:4,i:3,grow:1.7})}
+  else if(/thrust|pike|flurry/.test(m)){F.cut(p,bodyDir(y,.25,.1,1),L*.9,c);F.p(p.x,p.y,p.z,{c,size:.9,life:.16,kind:4,i:3,grow:1.6})}
+  else if(/jab|cross|upper|palm|kick|bash|shUp|ram|hookL/.test(m)){F.shock(p,mv.heavy?1.3:.6,cls=='monk'?'#ffc060':'#ffe0b0',.22);F.p(p.x,p.y,p.z,{c:cls=='monk'?'#ffd080':'#fff',size:mv.heavy?1.6:.9,life:.18,kind:4,i:3,grow:1.7})}
   if(cls=='monk')F.light(p,'#ffb04a',7,5,.12);if(mv.heavy||crit)F.light(p,c,14,7,.15);if(cls=='swordsman'&&mv.heavy)F.burst(p,{n:12,c:'#ffb060',c2:'#ff4a10',sp:7,kind:1,size:.07,life:.45,i:3,grav:9})}
 export const dodgeStyle={rogue(h){G.fx.smoke(V3(h.pos.x,h.pos.y+.6,h.pos.z),9,'#2a2a3a',.8)},monk(h){G.fx.ring(h.pos,.9,'#ffb04a',.3)},mage(h){G.fx.burst(V3(h.pos.x,h.pos.y+.9,h.pos.z),{n:12,c:'#8a9aff',sp:2.5,size:.09,life:.5,i:2})},druid(h){G.fx.burst(V3(h.pos.x,h.pos.y+.5,h.pos.z),{n:10,c:'#8ad05a',c2:'#4a7a2a',sp:2.4,size:.12,life:.8,kind:5,spin:3,grav:3})}};
 // ---- the display on the class screen ------------------------------------------------------------------------------------------------
@@ -108,7 +135,7 @@ const untoss=a=>{const m=a.wmesh;if(m&&a.tossed){m.position.copy(a.tossed[0]);m.
 export function runDisplay(a,dt){const S=a.show;if(!S)return;const D=S.D,t0=S.t,t=S.t+=dt,hit=q=>q>=t0&&q<t;for(const [q,c,o] of D.clips||[])if(hit(q))a.play(c,o);if(D.end&&hit(D.end))a.stop(.35);for(const [q,f] of D.fx||[])if(hit(q))f(a);for(const [x,y,f] of D.every||[])if(t>x&&t<y){S.e=(S.e||0)+dt;if(S.e>.035){S.e=0;f(a,t)}}a.whirl=0;for(const [x,y,n] of D.whirl||[])if(t>x&&t<y)a.whirl=ss((t-x)/(y-x))*PI*2*n;if(G.mode=='create')a.armature.rotation.y=a.whirl;if(D.hide){const v=!(t>=D.hide[0]&&t<D.hide[1]);a.meshes.forEach(m=>m.visible=v);if(a.wmesh)a.wmesh.visible=v;if(a.wmesh2)a.wmesh2.visible=v}
   if(t>=D.len)endDisplay(a)}
 // ---- per frame, after the clips. s:{cls,k,sh,mode:'guard'|'move'|'rest'|'cast'|'attack'|'none',v,t(cast share),mv,mt}
-export function styled(a,dt,s){const Y=a.sty??={g:0,m:0,r:0,p:0,b:0,o:{}},S=a.show;const mode=S?'show':s.mode;const G0=k=>Y[k]=damp(Y[k],(k=='g'&&mode=='guard')||(k=='m'&&mode=='move')||(k=='r'&&mode=='rest')||(k=='b'&&mode=='block')?1:0,k=='b'?mode=='block'?26:14:mode=='attack'||mode=='cast'||mode=='none'?22:9,dt);G0('g');G0('m');G0('r');G0('b');a.rc=damp(a.rc||0,0,9,dt);let lean=0;const t=a.time;
+export function styled(a,dt,s){const Y=a.sty??={g:0,m:0,r:0,p:0,b:0,o:{}},S=a.show;const mode=S?'show':s.mode;a.shM=mode;const G0=k=>Y[k]=damp(Y[k],(k=='g'&&mode=='guard')||(k=='m'&&mode=='move')||(k=='r'&&mode=='rest')||(k=='b'&&mode=='block')?1:0,k=='b'?mode=='block'?26:14:mode=='attack'||mode=='cast'||mode=='none'?22:9,dt);G0('g');G0('m');G0('r');G0('b');a.rc=damp(a.rc||0,0,9,dt);let lean=0;const t=a.time;
   const put=(P,w)=>{if(!P||w<.02)return;const q=P.bob?Math.sin(t*5.2)*.016*P.bob:Math.sin(t*1.7)*.008,o={};for(const k of ['r','l'])if(P[k])o[k]=[[P[k][0],P[k][1]+q*(k=='r'?1:-1)*(P.bob?1:1),P[k][2]],1];if(P.aim)o.aim=[P.aim,1];if(P.aim2)o.aim2=[P.aim2,1];hands(a,o,w);lean+=(P.p||0)*w};
   if(!a.stowed||S){put(REST[s.cls]?.(s.k,s.sh),Y.r);put(GUARD[s.cls]?.(s.k,s.sh),Y.g)}if(Y.m>.02){const P=RUN[s.cls]?.(s.k,s.v,s.sh);if(P){if(a.stowed)put(s.cls=='rogue'?P:{p:P.p},Y.m);else put(P,Y.m)}}
   if(Y.b>.02&&!a.stowed&&!(a.sw&&mode!='block')){const B=Y.bp=mode=='block'?BLOCK(s.k,s.sh):Y.bp,rc=a.rc||0,W=Y.b,q=Math.sin(t*3.1)*.006,mv=v=>v&&[v[0]*(1-rc*.15),v[1]+q-rc*.05,v[2]-rc*.17];if(B){hands(a,{r:B.r&&[mv(B.r),1],l:B.l&&[mv(B.l),1],aim:B.a&&s.k!='fist'&&s.k!='xbow'?[B.a,1]:null,aim2:B.a2?[B.a2,1]:null},W);if(B.brace&&a.wmesh){a.wmesh.updateWorldMatrix(true,false);a.reach('l',tv.set(-.02,B.brace,0).applyMatrix4(a.wmesh.matrixWorld),W)}a.sP=(B.p-rc*.24)*W;a.sD=(B.d+rc*.07)*W*(a.robe?.4:1);a.sT=B.w*W;a.sL=0;a.sS=0;if(mode!='block'&&W<.06){a.sP=a.sD=a.sT=0;Y.b=0}}}

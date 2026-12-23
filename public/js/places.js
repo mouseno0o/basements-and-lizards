@@ -45,7 +45,15 @@ export const PLACES={
  sun:{n:'Sunwell',sub:'The last cold drink in the desert',x:-1200,z:700,r:82,kind:'town'},
  step:{n:'Deepstep',sub:'A town going downstairs',x:-1290,z:-640,r:84,kind:'town'},
  cider:{n:'Cider Hollow',sub:'Forty orchards, one argument',x:470,z:1270,r:46,kind:'village'},
- frost:{n:'Last Chimney',sub:'If the smoke stops, so does the road',x:-520,z:-1370,r:44,kind:'village'}};
+ frost:{n:'Last Chimney',sub:'If the smoke stops, so does the road',x:-520,z:-1370,r:44,kind:'village'},
+ f_long:{n:'Longacre Farm',sub:'Wheat in front, corn behind',x:-12,z:-124,r:66,kind:'farm'},
+ f_goose:{n:'Goosefoot Farm',sub:'No geese. Do not ask',x:184,z:338,r:66,kind:'farm'},
+ f_salt:{n:'Saltwind Farm',sub:'Blue flax and sweet cabbages',x:1150,z:170,r:66,kind:'farm'},
+ f_barley:{n:'Old Barley’s',sub:'The barn that never got empty',x:-432,z:1024,r:66,kind:'farm'},
+ f_bell:{n:'Bellweather Farm',sub:'The lead sheep is in charge',x:-404,z:184,r:66,kind:'farm'},
+ f_pump:{n:'Pumphrey’s Pumpkins',sub:'Two fields of them. He said two',x:646,z:1094,r:66,kind:'farm'},
+ f_far:{n:'Lastlight Farm',sub:'Past here it is grass, and then sea',x:-152,z:1346,r:66,kind:'farm'},
+ f_storm:{n:'Stubborn Acre',sub:'The barn has burned down four times',x:-880,z:198,r:66,kind:'farm'}};
 // Roads: lists of waypoints. h: climb from start height to end height along the way.
 export const ROADS=[
  {p:[[0,60],[110,95],[240,130],[340,200],[440,270],[520,300],[640,300],[735,318],[800,330]]},

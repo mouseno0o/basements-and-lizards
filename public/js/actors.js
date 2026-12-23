@@ -1,5 +1,5 @@
 // Humanoid factory: merges outfit parts, heads, hair and gear into one skinned body, plus its animator.
-import {runStrike} from './strikes.js';
+import {runStrike,strap} from './strikes.js';
 import {THREE,V3,clamp,lerp,damp,noise,rng} from './util.js';
 import {A,plain,recolor} from './assets.js';
 import {mergeGeometries} from '../lib/BufferGeometryUtils.js';
@@ -159,15 +159,15 @@ export class Actor{ // one living character
     if(this.nodT>0){this.nodT-=dt;q.setFromAxisAngle(XA,Math.sin((1-this.nodT/.9)*12.6)*.13*clamp(this.nodT*4)+.04);b.Head.quaternion.multiply(q)}
     // in the air and unhappy about it
     if(this.flail){const t=this.time*11,F=this.flail;for(const [n,a,ax,ph] of FL){q.setFromAxisAngle(ax,Math.sin(t*(ph>3?.83:1)+ph)*a*F);b[n].quaternion.multiply(q)}}
-    if(this.extra.length)this.secondary(dt);if(this.sw)runStrike(this,dt);this.custom&&this.custom(dt,this)}
+    if(this.extra.length)this.secondary(dt);if(this.sw)runStrike(this,dt);this.custom&&this.custom(dt,this);this.shield&&strap(this,dt,this.shM)}
   // struck from a direction (world x,z): the body gives and springs back
   jolt(x,z,k=1){const y=this.root.rotation.y,s=Math.sin(y),c=Math.cos(y),f=x*s+z*c,r=-x*c+z*s,J=this.jl??={x:0,z:0,t:0,vx:0,vz:0,vt:0};J.vx+=f*7.5*k;J.vz+=r*6*k;J.vt+=(Math.random()<.5?-1:1)*2.6*k+r*3*k}
   // capes, tails, wings
-  secondary(dt){const v=this.speed||0,t=this.time;this.capeV=damp(this.capeV,v,4,dt);const k=clamp(this.capeV/6);for(const e of this.extra){const n=e.name,b=e.bone,q=this._q;if(n=='cape1'){const pq=b.parent.getWorldQuaternion(this._pq??=new THREE.Quaternion());const f=V3(0,0,1).applyQuaternion(pq);const e0=this._ce??=new THREE.Euler();const rr=this.root.rotation.y;let yw=Math.atan2(f.x,f.z);const a=.075+k*.6+Math.sin(t*(2.2+k*5))*(.025+k*.05);e0.set(this.drape(b,a,yw,k,t),yw,0,'YXZ');q.setFromEuler(e0);b.quaternion.copy(pq.invert().multiply(q))}
+  secondary(dt){const v=this.speed||0,t=this.time;this.capeV=damp(this.capeV,v,4,dt);const k=clamp(this.capeV/6);for(const e of this.extra){const n=e.name,b=e.bone,q=this._q;if(n=='cape1'){const pq=b.parent.getWorldQuaternion(this._pq??=new THREE.Quaternion());const f=V3(0,0,1).applyQuaternion(pq);const e0=this._ce??=new THREE.Euler();const rr=this.root.rotation.y;let yw=Math.atan2(f.x,f.z);const a=.075+k*.6+Math.sin(t*(2.2+k*5))*(.025+k*.05);e0.set(this.drape(b,(a)+Math.abs(this.sT||0)*.42,yw,k,t),yw,0,'YXZ');q.setFromEuler(e0);b.quaternion.copy(pq.invert().multiply(q))}
       else if(n.startsWith('cape')){const i=+n[4];const a=this.dr?this.dr[i-1]:.06;q.setFromAxisAngle(XA,a);b.quaternion.copy(b.rest).multiply(q);q.setFromAxisAngle(ZA,Math.sin(t*1.7-i)*.025*(1+k*2));b.quaternion.multiply(q)}
       else if(n.startsWith('tail')){const i=+n[4];q.setFromAxisAngle(YA,Math.sin(t*2.1-i*.8)*.22);b.quaternion.copy(b.rest).multiply(q)}else if(n.startsWith('wing')){const s=n.includes('_l')?1:-1,i=+n[4],f=this.flap??.12,sp=this.flapS||2.2;q.setFromAxisAngle(ZA,s*((this.wingUp||0)*(i==1?1:.4)+Math.sin(t*sp-i*.7)*f*(i==1?1:1.3)));b.quaternion.copy(b.rest).multiply(q);q.setFromAxisAngle(YA,s*(this.wingFold||0)*(i==1?1:.7));b.quaternion.multiply(q)}}}
   // How far each third of the cape swings out: wind and pace first, then whatever the hips and heels behind it demand.
-  drape(b,a,yw,k,t){const D=this.dr??=[a,0,0],W=this._w??=[V3(),V3(),V3(),V3(),V3(),V3()],B=this.bones,sc=this.scale||1,s=Math.sin(yw),c=Math.cos(yw);const pts=[['pelvis',.16],['calf_l',.085],['calf_r',.085],['foot_l',.1],['foot_r',.1]],TB=[['spine_01',.14],['spine_02',.146],['spine_03',.14]];const o=W[5].setFromMatrixPosition(b.matrixWorld);b.updateWorldMatrix(true,false);o.setFromMatrixPosition(b.matrixWorld);
+  drape(b,a,yw,k,t){const D=this.dr??=[a,0,0],W=this._w??=[V3(),V3(),V3(),V3(),V3(),V3()],B=this.bones,sc=this.scale||1,s=Math.sin(yw),c=Math.cos(yw);const pts=[['pelvis',.16],['calf_l',.12],['calf_r',.12],['foot_l',.13],['foot_r',.13]],TB=[['spine_01',.14],['spine_02',.146],['spine_03',.14]];const o=W[5].setFromMatrixPosition(b.matrixWorld);b.updateWorldMatrix(true,false);o.setFromMatrixPosition(b.matrixWorld);
     const P=[];let nb=1,nd=0;pts.forEach(([n,m],i)=>{B[n].updateWorldMatrix(true,false);const v=W[i%5].setFromMatrixPosition(B[n].matrixWorld).sub(o).divideScalar(sc);if(i==0){const pb=-(v.x*s+v.z*c),pl=Math.hypot(pb,v.y)||1;nb=clamp(-v.y/pl,.2,1);nd=pb>0?-pb/pl:0;P.push([pb+m*nb,-v.y+m*nd]);if(nd<-.35)return} // bent over, the back faces up
       const bk=-(v.x*s+v.z*c)+m;P.push([bk,-v.y]);if(i==0){P.push([bk-.015,-v.y-.16]);P.push([bk+.0,-v.y+.12])}});
     for(const [n,m] of TB){B[n].updateWorldMatrix(true,false);const v=W[1].setFromMatrixPosition(B[n].matrixWorld).sub(o).divideScalar(sc);P.push([-(v.x*s+v.z*c)+m*nb,-v.y+m*nd])}

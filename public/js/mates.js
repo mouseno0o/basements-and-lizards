@@ -18,7 +18,7 @@ import {dropGroup} from './things.js';
 import {Audio} from './audio.js';
 import {Net} from './net.js';
 export const COL=['#f0c95a','#6fb8ff','#ff93b4','#8ee58c'];
-const ST=['free','attack','cast','block','aim','draw','dodge','hurt','dead'];
+const ST=['free','attack','cast','block','aim','draw','dodge','hurt','dead','climb','slip'];
 const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000,num=(v,a,b,d=0)=>typeof v=='number'&&isFinite(v)?clamp(v,a,b):d;
 const zoneName=id=>id=='world'?'':P[id]?.n||ROOMS[id]?.n||{shadow:'the Shadow Realm',heaven:'the Heaven Realm'}[id]||'somewhere odd';
 // ---- the shared state -------------------------------------------------------------------------------------------
@@ -93,9 +93,9 @@ export class Mate extends Hero{
     this.t+=dt;for(const k of ['shootT','inv'])if(this[k]>0)this[k]-=dt;const old=N.now-this.at,age=Math.min(.22,old);if(old>2.5){q.vx=q.vz=0;this.busy=true}
     const tx=q.x+q.vx*age,tz=q.z+q.vz*age,far=dist2(p.x,p.z,tx,tz);if(far>9)p.set(tx,q.y,tz);p.x=damp(p.x,tx,12,dt);p.z=damp(p.z,tz,12,dt);p.y=damp(p.y,q.y,14,dt);this.vel.x=damp(this.vel.x,q.vx,14,dt);this.vel.z=damp(this.vel.z,q.vz,14,dt);this.yaw=angDamp(this.yaw,q.w,15,dt);this.vy=this.air?-3:0;
     const v=Math.hypot(this.vel.x,this.vel.z),cd=dist2(p.x,p.z,G.cam.position.x,G.cam.position.z);if(!!(this.f&16)!=!!a.stowed)stow(a,!!(this.f&16));if(this.state=='attack'&&this.mv){const m=this.mv;this.trails(this.t>m.hit*.5&&this.t<m.hit+.15&&!m.shot)}
-    a.speed=this.mounted?this.hv*1.2:v;this.sync();const show=!this.hidden&&G.mode!='cine'&&cd<230;
+    const cl=this.state=='climb'||this.state=='slip';a.speed=this.mounted?this.hv*1.2:cl?0:v;this.sync();const show=!this.hidden&&G.mode!='cine'&&cd<230;
     if(this.mounted&&this.horse){const m=this.horse;m.root.position.copy(p);m.root.rotation.y=this.yaw;m.root.visible=show;m.air=this.air;m.vy=0;m.ridden=1;m.speed=this.hv;m.update(dt);this.rideOn(dt);a.loop('Driving_Loop',.2)}else this.locomote(v,dt);
-    a.gnd=this.air||this.swim||this.mounted||this.state=='dodge'?null:this.gnd??=(x,z)=>G.zone.ground(x,z,this.pos.y+.6);a.root.visible=show;a.pitch=this.sprinting?.12:0;if(this.state!='dead'&&a.over?.name=='Death01')a.stop(.1);if(this.vanish&&R()<dt*20)G.fx.smoke(V3(p.x,p.y+R.range(.3,1.4),p.z),1,'#2a2a3a',.6);a.update(dt,cd<90)}
+    a.gnd=this.air||this.swim||this.mounted||cl||this.state=='dodge'?null:this.gnd??=(x,z)=>G.zone.ground(x,z,this.pos.y+.6);a.root.visible=show;a.pitch=this.sprinting?.12:0;if(this.state!='dead'&&a.over?.name=='Death01')a.stop(.1);if(this.vanish&&R()<dt*20)G.fx.smoke(V3(p.x,p.y+R.range(.3,1.4),p.z),1,'#2a2a3a',.6);a.update(dt,cd<90)}
   remove(){this.leave();if(this.trail)G.fx.dropTrail(this.trail);if(this.trail2)G.fx.dropTrail(this.trail2);this.trail=this.trail2=null;this.actor.dispose()}}
 // ---- messages in ------------------------------------------------------------------------------------------------------
 const mateOf=s=>N.L.get(s);const dir=d=>Array.isArray(d)?V3(num(d[0],-1,1),0,num(d[1],-1,1)):null;

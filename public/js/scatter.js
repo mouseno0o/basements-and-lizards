@@ -36,7 +36,7 @@ export class Scatter{
        .replace('#include <begin_vertex>',`float sx=length(instanceMatrix[0].xyz);vec3 rt=vec3(tc.z,0.,-tc.x);vR=rt;vTc=tc;mat3 im=mat3(instanceMatrix);vec3 wo=rt*position.x*sx+vec3(0.,position.y*length(instanceMatrix[1].xyz),0.);vec3 transformed=wo*im/(sx*sx);`);
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vR,vTc,vU2;uniform sampler2D tIn;vec3 nW;').replace('#include <map_fragment>','diffuseColor*=mix(texture2D(map,vMapUv),texture2D(map,vU2.xy),vU2.z);').replace('#include <normal_fragment_begin>','vec3 q=mix(texture2D(tIn,vMapUv).xyz,texture2D(tIn,vU2.xy).xyz,vU2.z)*2.-1.;nW=normalize(vR*q.x+vec3(0.,q.y,0.)+vTc*q.z);vec3 normal=normalize((viewMatrix*vec4(nW,0.)).xyz);vec3 nonPerturbedNormal=normal;')
        .replace('#include <opaque_fragment>',`#if defined(USE_FOG)&&(NUM_DIR_LIGHTS>0)
-   {vec3 vd=normalize(vFogW-cameraPosition);float tr=pow(max(dot(vd,uSunDir),0.),4.)*.7+max(dot(-nW,uSunDir),0.)*.3;outgoingLight+=diffuseColor.rgb*vec3(1.05,1.12,.5)*directionalLights[0].color*tr*RECIPROCAL_PI*sunK;}
+   {vec3 vd=normalize(vFogW-cameraPosition);float tr=pow(max(dot(vd,uSunDir),0.),4.)*.7+max(dot(-nW,uSunDir),0.)*.3;outgoingLight+=diffuseColor.rgb*vec3(1.05,1.12,.5)*directionalLights[0].color*tr*(1.-snC)*RECIPROCAL_PI*sunK;}
    #endif
    #include <opaque_fragment>`)});e=IC[key]={g,m,h,w}}
     const ig=shell(e.g,bd);const im=new THREE.InstancedMesh(ig,e.m,1);im.count=0;im.visible=false;im.receiveShadow=false;im.frustumCulled=false;this.group.add(im);return {ms:[im],max:9e9,cap:0,parts:[{geo:ig,mat:e.m}],shadow:false,h:e.h,w:e.w}}

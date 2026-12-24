@@ -36,13 +36,26 @@ export const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.cl
 export const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // Uniforms shared by every material in the scene (fog, wind, time)
-export const U={uTime:{value:0},uSunDir:{value:V3(0,1,0)},uSunFog:{value:new THREE.Color('#ffd9a0')},uFogH:{value:new THREE.Vector4(.0014,.012,0,0)},uAct:{value:new THREE.Vector2(100,120)},uWind:{value:.6},uHero:{value:V3()},uGlow:{value:0}};
+export const U={uTime:{value:0},uSunDir:{value:V3(0,1,0)},uSunFog:{value:new THREE.Color('#ffd9a0')},uFogH:{value:new THREE.Vector4(.0014,.012,0,0)},uAct:{value:new THREE.Vector2(100,120)},uWind:{value:.6},uHero:{value:V3()},uGlow:{value:0},tBio:{value:null},uBio:{value:new THREE.Vector4(1,0,0,0)},uBlow:{value:new THREE.Vector4()}};
 const C=THREE.ShaderChunk;
 // aLod: between which distances a thing appears (x,y) and goes (z,w). It dissolves dot by dot, and whatever takes over fills in exactly the dots it leaves.
-C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogW;flat varying vec2 vLod;\n#ifdef USE_INSTANCING\nattribute vec4 aLod;\n#endif\n#endif';
-C.fog_vertex='#ifdef USE_FOG\nvFogW=transpose(mat3(viewMatrix))*mvPosition.xyz+cameraPosition;vLod=vec2(1.,0.);\n#ifdef USE_INSTANCING\nif(aLod.z>0.){float ld=distance(instanceMatrix[3].xyz,cameraPosition);/* the newcomer is all there before the old one starts to go, so nothing is ever see-through */vLod=vec2(aLod.y>0.?clamp((ld-aLod.x)/(aLod.y-aLod.x)*2.,0.,1.):1.,clamp((ld-aLod.z)/(aLod.w-aLod.z)*2.-1.,0.,1.));}\n#endif\n#endif';
+C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogW;flat varying vec2 vLod;varying float vSnw;uniform sampler2D tBio;uniform vec4 uBio;\n#ifdef USE_INSTANCING\nattribute vec4 aLod;\n#endif\n#endif';
+C.fog_vertex='#ifdef USE_FOG\nvFogW=transpose(mat3(viewMatrix))*mvPosition.xyz+cameraPosition;vLod=vec2(1.,0.);vSnw=0.;\n#if !defined(USE_SKINNING)&&!defined(NO_SNOW)\n/* only what stands upright and still: nothing that is worn, held or thrown */if(uBio.y>.5&&modelMatrix[1].y>.9999&&modelMatrix[1].y<1.0001)vSnw=textureLod(tBio,vFogW.xz*uBio.x+.5,0.).r;\n#endif\n#ifdef USE_INSTANCING\nif(aLod.z>0.){float ld=distance(instanceMatrix[3].xyz,cameraPosition);/* the newcomer is all there before the old one starts to go, so nothing is ever see-through */vLod=vec2(aLod.y>0.?clamp((ld-aLod.x)/(aLod.y-aLod.x)*2.,0.,1.):1.,clamp((ld-aLod.z)/(aLod.w-aLod.z)*2.-1.,0.,1.));}\n#endif\n#endif';
 C.clipping_planes_fragment+='\n#ifdef USE_FOG\nif(vLod.x<1.||vLod.y>0.){float ig=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));\n#ifdef USE_ALPHATEST\n/* foliage goes a sprig at a time, not in dots */{vec3 lc=floor(vFogW*2.6);ig=fract(sin(dot(lc,vec3(12.9898,78.233,37.719)))*43758.5453)*.9+ig*.1;}\n#endif\nif(ig>=vLod.x||ig<vLod.y)discard;}\n#endif\n';
+C.emissivemap_fragment+=`
+#if defined(USE_FOG)&&!defined(NO_SNOW)
+// snow lies on whatever faces up, and thinner the steeper it gets
+if(vSnw>.03){vec3 wn=normalize(normal*mat3(viewMatrix));vec2 sp=vFogW.xz+vFogW.y*.37;float n1=texture2D(tNz,sp*.19).r,n2=texture2D(tNz,sp*.83+.4).g;
+#ifdef USE_ALPHATEST
+snC=smoothstep(.36,.7,wn.y*.3+.42+(n1-.5)*.45+(n2-.5)*.95);
+#else
+snC=smoothstep(.3,.55,wn.y+(n1-.5)*.35+(n2-.5)*.3);
+#endif
+snC*=smoothstep(.12,.6,vSnw);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.85,.92)*(.9+.2*n2),snC*.94);}
+#endif
+`;
 C.fog_pars_fragment=`#ifdef USE_FOG
+varying float vSnw;float snC=0.;
 uniform vec3 fogColor;uniform float fogDensity;varying vec3 vFogW;flat varying vec2 vLod;uniform vec3 uSunDir;uniform vec3 uSunFog;uniform vec4 uFogH;
 uniform sampler2D tShade,tNz,tLamp;uniform vec4 uShade,uShN,uCl,uLamp;uniform float uTimeF;
 // every lamp and torch in the place, in one picture: colour, and how high up the light hangs
@@ -54,7 +67,7 @@ vec3 applyFog(vec3 col,vec3 w){vec3 d=w-cameraPosition;float L=length(d);vec3 rd
  float s=pow(max(dot(rd,uSunDir),0.),6.);return mix(col,mix(fogColor,uSunFog,s*.75),clamp(f,0.,1.));}
 #endif`;
 C.fog_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=applyFog(gl_FragColor.rgb,vFogW);\n#endif';
-export const baseUniforms=sh=>{Object.assign(sh.uniforms,{uTime:U.uTime,uSunDir:U.uSunDir,uSunFog:U.uSunFog,uFogH:U.uFogH,uWind:U.uWind,uHero:U.uHero,tShade:U.tShade,uShade:U.uShade,uShN:U.uShN,tNz:U.tNz,uCl:U.uCl,tLamp:U.tLamp,uLamp:U.uLamp,uTimeF:U.uTime})};
+export const baseUniforms=sh=>{Object.assign(sh.uniforms,{uTime:U.uTime,uSunDir:U.uSunDir,uSunFog:U.uSunFog,uFogH:U.uFogH,uWind:U.uWind,uHero:U.uHero,tShade:U.tShade,uShade:U.uShade,uShN:U.uShN,tNz:U.tNz,uCl:U.uCl,tLamp:U.tLamp,uLamp:U.uLamp,uTimeF:U.uTime,tBio:U.tBio,uBio:U.uBio,uBlow:U.uBlow})};
 THREE.Material.prototype.onBeforeCompile=baseUniforms;
 export const patch=(mat,key,fn)=>{mat.onBeforeCompile=sh=>{baseUniforms(sh);fn(sh)};mat.customProgramCacheKey=()=>key;return mat};
 

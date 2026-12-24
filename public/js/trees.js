@@ -23,7 +23,7 @@ export function foliage(m,key='fol',o={}){m.side=THREE.DoubleSide;m.transparent=
   .replace('#include <map_fragment>',`#include <map_fragment>\n{vec2 dx=dFdx(vMapUv)*512.,dy=dFdy(vMapUv)*512.;float ml=.5*log2(max(dot(dx,dx),dot(dy,dy))+1e-6);diffuseColor.a*=1.+clamp(ml,0.,5.)*.27;}`)
   .replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
   .replace('#include <opaque_fragment>',`#if defined(USE_FOG)&&(NUM_DIR_LIGHTS>0)
-   {vec3 vd=normalize(vFogW-cameraPosition);float tr=pow(max(dot(vd,uSunDir),0.),4.)*.8+max(dot(-normal,directionalLights[0].direction),0.)*.34;outgoingLight+=diffuseColor.rgb*vec3(1.05,1.12,.5)*directionalLights[0].color*tr*RECIPROCAL_PI*sunK;}
+   {vec3 vd=normalize(vFogW-cameraPosition);float tr=pow(max(dot(vd,uSunDir),0.),4.)*.8+max(dot(-normal,directionalLights[0].direction),0.)*.34;outgoingLight+=diffuseColor.rgb*vec3(1.05,1.12,.5)*directionalLights[0].color*tr*(1.-snC)*RECIPROCAL_PI*sunK;}
   #endif
   #include <opaque_fragment>`)})}
 
@@ -83,5 +83,5 @@ const BU={Bush_Common:{seed:3,n:64,w:.95,h:1.2,leaf:.62,lf:'ash',hue:[.84,.96,.8
 export function growTrees(recolor){const M=A.mats,leaf=(k,map,o)=>M[k]??=foliage(new THREE.MeshLambertMaterial({map}),'fol',o);
   const pink=recolor(TX.l_aspen,-62,.62,1.5);
   const lm=o=>{const k='nature:Leaves_'+(o.lmat||o.lf);leaf(k,o.lmat=='Blossom'?pink:TX['l_'+o.lf]);return k},bm=o=>{const k='nature:Bark_'+o.bark+(o.btint||'');M[k]??=barkMat(o.bark,o.btint);return k};
-  for(const n in SP){const o=SP[n],S=o.con?conifer(o):broad(o);S.lods=[];for(let l=0;l<2;l++){const parts=[{geo:barkGeo(S,o,l),mat:bm(o)}];if(S.F.length&&o.lf)parts.push({geo:leafGeo(S.F,o,l),mat:lm(o)});A.piece[n+'@'+l]=parts}}
+  for(const n in SP){const o=SP[n],S=o.con?conifer(o):broad(o);S.lods=[];(A.trunk??={})[n]={P:S.L[0].P,R:S.L[0].R};for(let l=0;l<2;l++){const parts=[{geo:barkGeo(S,o,l),mat:bm(o)}];if(S.F.length&&o.lf)parts.push({geo:leafGeo(S.F,o,l),mat:lm(o)});A.piece[n+'@'+l]=parts}}
   for(const n in BU){const o=BU[n],F=bush(o),old=(A.piece[n]||[]).filter(p=>/Flower/.test(p.mat));A.piece[n]=[{geo:leafGeo(F,{...o,single:0,dark:.34},0),mat:lm(o)},...old]}}

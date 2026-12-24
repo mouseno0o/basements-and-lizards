@@ -4,8 +4,11 @@ let ac=null,master,sfxBus,musBus,duckBus,songBus,ambBus,rev,noiseBuf;const V={ma
 // from/to: where the music really starts and ends in the file (s); g evens out how loud the two were mastered
 export const TRACKS={
  griffin:{n:'Griffin’s Oath',src:'audio/griffins-oath.mp3',g:1,from:.8,to:178},
- valorhorn:{n:'Final Stand',src:'audio/final-stand.mp3',g:1.7,from:0,to:197}};
-const FADE=2.4;
+ valorhorn:{n:'Final Stand',src:'audio/final-stand.mp3',g:1.7,from:0,to:197},
+ // the game's own score. Each file carries half a second of its other end on both sides, so it can go round without a seam
+ town:{src:'audio/town.mp3',g:1.25,lp:83.0769},road:{src:'audio/road.mp3',g:1.3,lp:93.3333},combat:{src:'audio/battle.mp3',g:1,lp:77.8378},boss:{src:'audio/boss.mp3',g:1,lp:96.875}};
+TRACKS.plains=TRACKS.road;
+const FADE=2.4,q0=m=>m=='griffin'||m=='valorhorn'?0:2;
 export const theme=id=>TRACKS[id]?id:'boss';
 export const Audio={
  vol:V,ready:false,mood:'title',cam:null,
@@ -33,15 +36,15 @@ export const Audio={
   while(this.next<t+.35){if(!this.trk)this.step(this.next);this.next+=60/this.song().bpm/2}},
  // --- score
  song(){return SONGS[this.mood]||(TRACKS[this.mood]?SONGS.boss:SONGS.plains)},
- setMood(m,again){if(m==this.mood&&!again||!SONGS[m]&&!TRACKS[m])return;if(this.trk)this.endTrack(TRACKS[m]?.8:m=='boss'?1.2:3.5);this.mood=m;this.bar=0;this.i=0;if(TRACKS[m])this.preload(m,1)},
+ setMood(m,again){if(m==this.mood&&!again||!SONGS[m]&&!TRACKS[m])return;if(this.trk&&this.trk.T!=TRACKS[m])this.endTrack(m=='boss'||m=='combat'?.9:TRACKS[m]?2:3.5);this.mood=m;this.bar=0;this.i=0;if(TRACKS[m])this.preload(m,1)},
  // --- recorded songs. The synth boss score covers for one until it is ready, or for good if it cannot load
- preload(m,decode){const T=TRACKS[m];if(!T||T.bad)return;T.raw??=fetch(T.src).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).catch(e=>{T.raw=null;T.tries=(T.tries||0)+1;if(T.tries>3)T.bad=1;return null});if(!decode||!ac||T.buf||T.dec)return;for(const k in TRACKS)if(k!=m)TRACKS[k].buf=null;
+ preload(m,decode){const T=TRACKS[m];if(!T||T.bad)return;T.raw??=fetch(T.src).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).catch(e=>{T.raw=null;T.tries=(T.tries||0)+1;if(T.tries>3)T.bad=1;return null});if(!decode||!ac||T.buf||T.dec)return;T.used=performance.now();{/* keep the last few to hand, let the rest go */const L=[...new Set(Object.values(TRACKS))].filter(q=>q.buf&&q!=T&&q!=this.trk?.T).sort((a,b)=>(b.used||0)-(a.used||0));for(const q of L.slice(q0(m)))q.buf=null}
   T.dec=T.raw.then(b=>b&&ac.decodeAudioData(b.slice(0))).then(b=>{T.dec=null;if(b)T.buf=b}).catch(()=>{T.dec=null;T.bad=1})},
- voiceOf(T,at,fade){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=T.buf;g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(T.g,at+fade);s.connect(g);g.connect(songBus);const to=Math.min(T.to,T.buf.duration);s.start(at,T.from,to-T.from);return {s,g,end:at+to-T.from}},
- stepTrack(t){const T=TRACKS[this.mood];if(!T)return;if(!this.trk){if(!T.buf){if(!T.dec)this.preload(this.mood,1);return}this.trk=this.voiceOf(T,t+.05,.25);this.trk.T=T;this.onTrack?.(T.n);return}
+ voiceOf(T,at,fade){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=T.buf;g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(T.g,at+fade);s.connect(g);g.connect(songBus);if(T.lp){s.loop=true;s.loopStart=.25;s.loopEnd=.25+T.lp;s.start(at,T.pos??.5);return {s,g,at,end:1e9}}const to=Math.min(T.to,T.buf.duration);s.start(at,T.from,to-T.from);return {s,g,end:at+to-T.from}},
+ stepTrack(t){const T=TRACKS[this.mood];if(!T)return;if(!this.trk){if(!T.buf){if(!T.dec)this.preload(this.mood,1);return}this.trk=this.voiceOf(T,t+.05,this.mood=='combat'||this.mood=='boss'?.12:1.6);this.trk.T=T;if(T.n)this.onTrack?.(T.n);return}
   // round again, crossfading the last notes into the first
   if(t>this.trk.end-FADE){const o=this.trk;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(T.g,t);o.g.gain.linearRampToValueAtTime(.0001,o.end);this.trk=this.voiceOf(T,t,.6);this.trk.T=T}},
- endTrack(f=3){const o=this.trk;if(!o||!ac)return;this.trk=null;const t=ac.currentTime,g=o.g.gain;if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{const v=g.value;g.cancelScheduledValues(t);g.setValueAtTime(v,t)}g.setTargetAtTime(.0001,t,f/4);try{o.s.stop(t+f*1.3)}catch(e){}this.next=t+f*.45},
+ endTrack(f=3){const o=this.trk;if(!o||!ac)return;this.trk=null;/* a calm tune picks up where it left off */if(o.T.lp&&o.T!=TRACKS.combat&&o.T!=TRACKS.boss)o.T.pos=.25+((o.T.pos??.5)-.25+Math.max(0,ac.currentTime-o.at))%o.T.lp;const t=ac.currentTime,g=o.g.gain;if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{const v=g.value;g.cancelScheduledValues(t);g.setValueAtTime(v,t)}g.setTargetAtTime(.0001,t,f/4);try{o.s.stop(t+f*1.3)}catch(e){}this.next=t+f*.45},
  // music steps back for talk, menus and defeat
  duck(k){if(!duckBus||k==this.dk)return;this.dk=k;duckBus.gain.setTargetAtTime(k,ac.currentTime,k<1?.18:.5)},
  note(f,t,d,v,kind){const o=ac.createGain();o.connect(musBus);if(kind=='pluck'||kind=='harp'){const a=ac.createOscillator(),b=ac.createOscillator(),fl=ac.createBiquadFilter();a.type='triangle';b.type=kind=='harp'?'sine':'sawtooth';a.frequency.value=f;b.frequency.value=f*(kind=='harp'?2:1.003);fl.type='lowpass';fl.frequency.setValueAtTime(f*7,t);fl.frequency.exponentialRampToValueAtTime(f*1.5,t+d*.7);const bg=ac.createGain();bg.gain.value=kind=='harp'?.3:.22;a.connect(fl);b.connect(bg);bg.connect(fl);fl.connect(o);this.env(o,t,.006,d,v);for(const x of [a,b]){x.start(t);x.stop(t+d+.05)}}

@@ -36,7 +36,7 @@ ${brick?`vec2 s=fl?vec2(1.55,1.2):hz?vec2(2.3,.8):vec2(1.28,.6);vec2 q=u/s;float
 float l=BO(cx),r=BO(cx+1.);if(q.x<l){r=l;cx-=1.;l=BO(cx);}else if(q.x>r){l=r;cx+=1.;r=BO(cx+1.);}
 vec2 g=vec2(q.x-l,fract(q.y)),dim=vec2(r-l,1.),e=min(g,dim-g)*s,id=vec2(cx,row);float h=h2(id*1.7+3.),h3=h2(id+9.3),h4=h2(id*2.3+1.7);
 float rc=.05+.07*h4,d=min(min(e.x,e.y),rc-length(max(rc-e,0.)))+(f2(u*3.3)-.5)*.045,m=smoothstep(.006,.04+.03*h3,d);m=mix(m,.9,gL);
-vec4 t=texture(tSurf,vec3(u*.62+h*7.,3.)),t2=texture(tSurf,vec3(u*.19+h3*3.,2.));vec2 tl=(g/dim-.5)*(vec2(h,h4)-.5);
+vec4 t=texture(tSurf,vec3(u*.62+h*7.,3.),.8),t2=texture(tSurf,vec3(u*.19+h3*3.,2.));vec2 tl=(g/dim-.5)*(vec2(h,h4)-.5);
 vec3 c=mix(c2,c1,.25+.75*h)*(.78+.42*h3)*mix(vec3(1.07,1.,.9),vec3(.92,1.,1.08),h4)*(.35+.65*t.rgb*2.)*(.55+.45*t2.rgb*2.);gHt=m*.05+(tl.x+tl.y)*.07+(t.a-.5)*.028+(t2.a-.5)*.03+(h3-.5)*.02*m;
 float cr=abs(f2(u*1.7+id*3.)*2.-1.);if(h4>.7){float k=smoothstep(.045,.0,cr)*(1.-gL);c*=1.-.6*k;gHt-=k*.03;}
 if(!hz&&h3>.968){c*=.22;gHt-=.09*m;}

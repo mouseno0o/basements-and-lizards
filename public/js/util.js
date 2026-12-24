@@ -42,12 +42,17 @@ C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogW;\n#endif';
 C.fog_vertex='#ifdef USE_FOG\nvFogW=transpose(mat3(viewMatrix))*mvPosition.xyz+cameraPosition;\n#endif';
 C.fog_pars_fragment=`#ifdef USE_FOG
 uniform vec3 fogColor;uniform float fogDensity;varying vec3 vFogW;uniform vec3 uSunDir;uniform vec3 uSunFog;uniform vec4 uFogH;
+uniform sampler2D tShade,tNz,tLamp;uniform vec4 uShade,uShN,uCl,uLamp;uniform float uTimeF;
+// every lamp and torch in the place, in one picture: colour, and how high up the light hangs
+vec3 lampAt(vec3 w,float ny){if(uLamp.w<.01)return vec3(0.);vec2 uv=(w.xz-uLamp.xy)/uLamp.z+.5;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)return vec3(0.);vec4 l=texture2D(tLamp,uv);float s=dot(l.rgb,vec3(1.));if(s<.004)return vec3(0.);float h=l.a/s-w.y;float v=h<0.?1./(1.+h*h*.5):1./(1.+pow(max(h-3.,0.),2.)*.12);float nd=.62+.38*ny*clamp(h*.6,-1.,1.);return l.rgb*v*nd*uLamp.w*(.94+.09*sin(uTimeF*9.+w.x*.05+sin(uTimeF*5.3)*2.));}
+float cloudShade(vec3 w){vec2 p=(w.xz-uSunDir.xz/max(uSunDir.y,.22)*(420.-w.y))*.00052+uCl.yz;float n=texture2D(tNz,p).r*.62+texture2D(tNz,p*2.7+.3).g*.38;return 1.-smoothstep(.62-uCl.x*.34,.86-uCl.x*.3,n)*.72*uCl.w;}
+float landShade(vec3 w,float near){vec2 uv=w.xz/uShade.x+.5;if(uShade.y<.5||uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)return 1.;vec2 h=texture2D(tShade,uv).rg;float a=smoothstep(-1.6,2.2,w.y-h.r),b=smoothstep(-2.4,2.8,w.y-h.g);return mix(b,a,near)*cloudShade(w);}
 vec3 applyFog(vec3 col,vec3 w){vec3 d=w-cameraPosition;float L=length(d);vec3 rd=d/max(L,.001);float b=uFogH.y,y=rd.y;
  float t=abs(y*b*L)<1e-3?L:(1.-exp(-L*y*b))/(y*b);float f=1.-exp(-uFogH.x*exp(-max(cameraPosition.y,0.)*b)*t-uFogH.z*L);
  float s=pow(max(dot(rd,uSunDir),0.),6.);return mix(col,mix(fogColor,uSunFog,s*.75),clamp(f,0.,1.));}
 #endif`;
 C.fog_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=applyFog(gl_FragColor.rgb,vFogW);\n#endif';
-export const baseUniforms=sh=>{Object.assign(sh.uniforms,{uTime:U.uTime,uSunDir:U.uSunDir,uSunFog:U.uSunFog,uFogH:U.uFogH,uWind:U.uWind,uHero:U.uHero})};
+export const baseUniforms=sh=>{Object.assign(sh.uniforms,{uTime:U.uTime,uSunDir:U.uSunDir,uSunFog:U.uSunFog,uFogH:U.uFogH,uWind:U.uWind,uHero:U.uHero,tShade:U.tShade,uShade:U.uShade,uShN:U.uShN,tNz:U.tNz,uCl:U.uCl,tLamp:U.tLamp,uLamp:U.uLamp,uTimeF:U.uTime})};
 THREE.Material.prototype.onBeforeCompile=baseUniforms;
 export const patch=(mat,key,fn)=>{mat.onBeforeCompile=sh=>{baseUniforms(sh);fn(sh)};mat.customProgramCacheKey=()=>key;return mat};
 

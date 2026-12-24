@@ -1,10 +1,11 @@
 // Loads the packed models and turns them into reusable merged geometry.
 import {THREE,U,patch,baseUniforms,canvasTex} from './util.js';
+import {foliage} from './trees.js';
 import {grainUV,grained,grainedTri,weathered} from './surf.js';
 import {GLTFLoader} from '../lib/GLTFLoader.js';
 import {mergeGeometries,mergeVertices} from '../lib/BufferGeometryUtils.js';
 export const A={piece:{},mats:{},clips:{},animals:{},char:null};
-const FILES={chars:2.43,anims:5.11,animals:1.6,farm:.69,nature:6.67,village:1.51,props:1.72};
+const FILES={chars:2.43,anims:5.11,animals:1.6,farm:.69,nature:.6,village:1.51,props:1.72};
 
 // Convert any attribute to plain floats so pieces from different files can be merged.
 export function plain(g,mtx,extra){const o=new THREE.BufferGeometry(),n=g.attributes.position.count;const f=(a,k)=>{const r=new Float32Array(n*k);for(let i=0;i<n;i++)for(let j=0;j<k;j++)r[i*k+j]=a.getComponent(i,j);return r};
@@ -31,23 +32,15 @@ export function recolor(tex,hue=0,sat=1,bri=1){const im=tex.image,w=im.width,h=i
   if(n)for(let i=0;i<o.length;i+=4)if(o[i+3]<24){o[i]=R/n;o[i+1]=G/n;o[i+2]=B/n}
   const t=new THREE.DataTexture(o,w,h,THREE.RGBAFormat);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=tex.wrapS;t.wrapT=tex.wrapT;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t}
 const TINT={Leaves_Birch:[30,.85,1.25],Leaves_TwistedTree:[128,.55,1.15],Leaves_TallThick:[-72,.6,1],Leaves_CherryBlossom:[18,.7,1.12],Leaves_GiantPine:[0,.85,1.05]};
-function prepMat(m,f){if(f=='nature'&&TINT[m.name]&&m.map)m.map=recolor(m.map,...TINT[m.name]);const n=m.name||'';m.vertexColors=true;m.metalness=Math.min(m.metalness,.75);if(/Leaves|Leaf|Vine|Grass/.test(n)){leafMat(m)}else if(/Flowers|Mushrooms/.test(n)){m.side=THREE.DoubleSide;m.alphaTest=.4;m.transparent=false;leafMat(m)}
-  else if(/Glass/.test(n)){m.color.set('#2a3038');m.emissive=new THREE.Color('#ffb45a');m.emissiveIntensity=0;m.roughness=.25;m.transparent=false;A.glass=m}
+function prepMat(m,f){if(f=='nature'&&TINT[m.name]&&m.map)m.map=recolor(m.map,...TINT[m.name]);const n=m.name||'';m.vertexColors=true;m.metalness=Math.min(m.metalness,.75);if(/Leaves|Leaf|Vine|Grass/.test(n)){leafMat(m);if(/MI_Vine/.test(n))m.color.set('#8f9a62')}else if(/Flowers|Mushrooms/.test(n)){m.side=THREE.DoubleSide;m.alphaTest=.4;m.transparent=false;leafMat(m)}
+  else if(/Glass/.test(n)){m.color.set('#2a3038');m.emissive=new THREE.Color('#ffb45a');m.emissiveIntensity=0;m.roughness=.25;m.transparent=false;A.glass=m;/* most windows have somebody at home after dark */patch(m,'glass',sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>',`#ifdef USE_FOG
+  {vec3 q=floor(vFogW/vec3(2.6,3.1,2.6)+.5);float h=fract(sin(dot(q,vec3(12.99,78.23,37.72)))*43758.5),h2=fract(h*57.3);float on=step(.3,h)*uLamp.w*step(900.,uLamp.z);float fl=.93+.07*sin(uTimeF*(3.+h*4.)+h*40.);totalEmissiveRadiance=mix(vec3(1.,.36,.07),vec3(1.,.52,.17),h2)*on*fl*(.75+.8*h2)*(.75+.5*texture2D(tNz,vFogW.xy*.2+vFogW.zy*.2).r);}
+  #endif`)})}
   else if(/^Bark|Rock/.test(n)){m.roughness=.92;grainedTri(m,/Bark/.test(n)?'bark':'rock',/Bark/.test(n)?{layer:6,amt:.7,bump:.03}:{layer:2,scale:.22,amt:.8,bump:.05})}
   else if(f=='props'){m.roughness=.8;if(!/glass|light|glow|flame|candle/i.test(n))grainedTri(m,'prop');if(m.map)m.map.anisotropy=4}else{m.roughness=.9;if(f=='village')weathered(m,n)}
   if(m.map)m.map.anisotropy=4;return m}
 // wind sway + light glowing through leaves
-export function leafMat(m){m.side=THREE.DoubleSide;m.alphaTest=m.alphaTest||.45;m.transparent=false;m.roughness=.85;m.metalness=0;
-  patch(m,'leaf2',sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime,uWind;').replace('#include <begin_vertex>',`#include <begin_vertex>
-  #ifdef USE_INSTANCING
-  {vec3 ip=instanceMatrix[3].xyz;float hh=max(position.y,0.);float sw=sin(uTime*1.1+ip.x*.13+ip.z*.17)+.5*sin(uTime*2.3+ip.x*.31);float fl=sin(uTime*3.7+position.x*2.1+position.z*1.7+ip.x);transformed.x+=(sw*.012*hh+fl*.022*min(hh,3.))*uWind;transformed.z+=(sw*.007*hh+fl*.018*min(hh,3.))*uWind;}
-  #endif`);
-   /* leaves right in front of the lens melt away */sh.fragmentShader=sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-{float cd=length(vViewPosition);if(cd<3.4&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(1.5,3.4,cd))discard;}`).replace('#include <opaque_fragment>',`#if defined(USE_FOG)&&(NUM_DIR_LIGHTS>0)
-   {float tr=pow(max(dot(normalize(vFogW-cameraPosition),uSunDir),0.),3.);outgoingLight+=diffuseColor.rgb*directionalLights[0].color*tr*.3;}
-   #endif
-#include <opaque_fragment>`)});
-  return m}
+export const leafMat=m=>foliage(m,'fol',{cut:m.alphaTest||.42});
 
 // Weapons: recentre so that the grip is at the origin and the blade points up +Y
 function normWeapon(n,parts){const g=mergeGeometries(parts.map(p=>p.geo));g.computeBoundingBox();const b=g.boundingBox,s=b.getSize(new THREE.Vector3());A.wdim??={};A.wdim[n]=s.toArray().map(x=>+x.toFixed(2)).concat(b.min.toArray().map(x=>+x.toFixed(2)));return [{geo:g,mat:'weapon'}]}
@@ -65,10 +58,19 @@ export class Builder{
 }
 // Simple materials used by code-made geometry
 export function makeMats(){const S=(k,o)=>A.mats[k]=new THREE.MeshStandardMaterial({vertexColors:true,...o});
-  S('flat',{roughness:.85,side:THREE.DoubleSide});S('flatShade',{roughness:.9,flatShading:true});S('metal',{roughness:.5,metalness:.55,side:THREE.DoubleSide});S('weapon',{roughness:.42,metalness:.55});S('cloth',{roughness:.95,side:THREE.DoubleSide});
-  grained(A.mats.flat,'flat',{amt:.9,bump:.014,rough:.35});grained(A.mats.flatShade,'shade',{amt:.9,bump:.016,rough:.2});grained(A.mats.cloth,'cloth',{layer:7,scale:2.2,amt:.8,bump:.004});grained(A.mats.metal,'metal',{layer:3,scale:1.6,amt:.55,bump:.003,rough:.5});
+  S('flat',{roughness:.85,side:THREE.DoubleSide});S('flatShade',{roughness:.9,flatShading:true});S('metal',{roughness:.4,metalness:.82,side:THREE.DoubleSide});S('weapon',{roughness:.3,metalness:.88});S('cloth',{roughness:.95,side:THREE.DoubleSide});
+  grained(A.mats.flat,'flat',{amt:.9,bump:.014,rough:.35});grained(A.mats.flatShade,'shade',{amt:.9,bump:.016,rough:.2});grained(A.mats.cloth,'cloth',{layer:7,scale:2.2,amt:.8,bump:.004});grained(A.mats.metal,'metal',{layer:6,scale:2.4,amt:.22,bump:0,rough:.35});
   S('glow',{roughness:.5,emissive:'#ffffff',emissiveIntensity:1});patch(A.mats.glow,'glow',sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance=vColor.rgb*2.6;')});
-  S('crystal',{roughness:.15,metalness:.1,flatShading:true,transparent:true,opacity:.92});patch(A.mats.crystal,'crystal',sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance=vColor.rgb*(.55+.9*pow(1.-abs(dot(normalize(vViewPosition),normal)),2.));')});
+  S('crystal',{roughness:.15,metalness:.1,flatShading:true,transparent:true,opacity:.92});patch(A.mats.crystal,'crystal',sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','float cf=1.-abs(dot(normalize(vViewPosition),normal));totalEmissiveRadiance=vColor.rgb*vColor.rgb*(.22+1.25*cf*cf);')});
+  // still water in a basin, and water falling from a spout
+  S('pool',{roughness:.06,metalness:0});patch(A.mats.pool,'pool',sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+ #ifdef USE_FOG
+ {vec2 p=vFogW.xz;float t=uTimeF,e=.004;vec4 a=texture2D(tNz,p*.23+t*.021),b=texture2D(tNz,p.yx*.51-t*.033);vec2 g=vec2(texture2D(tNz,p*.23+t*.021+vec2(e,0.)).g-a.g+texture2D(tNz,p.yx*.51-t*.033+vec2(0.,e)).g-b.g,texture2D(tNz,p*.23+t*.021+vec2(0.,e)).g-a.g+texture2D(tNz,p.yx*.51-t*.033+vec2(e,0.)).g-b.g);normal=normalize(normal+(viewMatrix*vec4(-g.x,0.,-g.y,0.)).xyz*1.6);diffuseColor.rgb*=.7+.8*a.b*b.r;}
+ #endif`)});
+  S('pour',{roughness:.12,metalness:0,transparent:true,opacity:.62,depthWrite:false});patch(A.mats.pour,'pour',sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ #ifdef USE_FOG
+ {float t=uTimeF,q=vFogW.x*3.1+vFogW.z*2.3;float s=texture2D(tNz,vec2(q*.55,vFogW.y*.16+t*.62)).r*.6+texture2D(tNz,vec2(q*1.4+.4,vFogW.y*.45+t*1.15)).g*.4;diffuseColor.a*=smoothstep(.22,.62,s)*1.25+.18;diffuseColor.rgb*=.75+.55*s;}
+ #endif`)});
   // re-tinted roofs for the other towns
   const roof=Object.keys(A.mats).find(k=>/RoundTiles/.test(k));A.roofKey=roof;const grey=recolor(A.mats[roof].map,0,0,1.9);grey.wrapS=grey.wrapT=THREE.RepeatWrapping;
   for(const [k,c] of [['roofBlue','#5d87a8'],['roofPurple','#74599c'],['roofMoss','#6f7a4c'],['roofGrey','#6c6a70'],['roofGold','#e8c678'],['roofTeal','#4f9a9c'],['roofReed','#b09a5a']]){const m=A.mats[roof].clone();m.map=grey;m.color.set(c);m.name=k;weathered(m,k);A.mats[k]=m}

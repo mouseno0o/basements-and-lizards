@@ -1,7 +1,9 @@
 // Surface detail painted by the graphics card once at start-up: soil, rock, stone, sand, gravel, wood, cloth.
 // Every code-made thing in the world wears these, and the ground mixes them so that no patch repeats.
 import {THREE,patch} from './util.js';
-export const SURF={turf:0,earth:1,rock:2,stone:3,sand:4,gravel:5,wood:6,cloth:7};
+export const SURF={turf:0,earth:1,rock:2,stone:3,sand:4,gravel:5,wood:6,cloth:7,moss:8,litter:9,snow:10};
+// scanned ground (ambientCG and cc0textures.com, CC0) stands in for the painted layers of the same number
+const PHOTO={0:'turf',1:'dirt',2:'rock',4:'sand',5:'stones',8:'moss',9:'litter'};
 const NOISE=`
 vec3 H(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));q+=dot(q,q.yxz+33.33);return fract((q.xxy+q.yzz)*q.zyx);}
 float N(vec2 p,vec2 r){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(H(mod(i,r)).x,H(mod(i+vec2(1,0),r)).x,f.x),mix(H(mod(i+vec2(0,1),r)).x,H(mod(i+vec2(1,1),r)).x,f.x),f.y);}
@@ -24,13 +26,22 @@ const LAYERS=[
 // wood: long grain, pores, a knot here and there
 `float w=F(u*vec2(3.,5.),vec2(3.,5.));vec4 k=Vo(u*vec2(2.,4.),vec2(2.,4.),.8);float kn=exp(-k.y*k.y*26.);float y=u.y+w*.035+kn*.03;float g=N(vec2(u.x*5.,y*46.),vec2(5.,46.)),g2=N(vec2(u.x*9.,y*120.),vec2(9.,120.)),p=N(vec2(u.x*22.,u.y*230.),vec2(22.,230.));float ring=sin(k.y*70.)*.5+.5;v=vec3(.66+g*.38+(g2-.5)*.34+(w-.5)*.35)*vec3(1.,.99,.97);v*=1.-smoothstep(.72,.9,p)*.3;v=mix(v,vec3(.62,.58,.54)*(.75+ring*.4),smoothstep(.35,.8,kn));float ck=smoothstep(.93,1.,N(vec2(u.x*3.,y*30.)+4.,vec2(3.,30.)));v*=1.-ck*.5;h=.3+g*.45+g2*.25-ck*.5;`,
 // cloth: warp and weft
-`vec2 q=u*56.;float ck=mod(floor(q.x)+floor(q.y),2.);vec2 f=fract(q)-.5;float a=1.-pow(abs(f.x)*2.,3.),b=1.-pow(abs(f.y)*2.,3.);float t=ck>.5?a:b;float f2=F(u*6.,vec2(6.)),s=N(u*vec2(56.,7.),vec2(56.,7.)),s2=N(u*vec2(7.,56.),vec2(7.,56.));v=vec3(.72+t*.24+(f2-.5)*.32+(s-.5)*.14+(s2-.5)*.14);h=.2+t*.6+f2*.2;`];
+`vec2 q=u*56.;float ck=mod(floor(q.x)+floor(q.y),2.);vec2 f=fract(q)-.5;float a=1.-pow(abs(f.x)*2.,3.),b=1.-pow(abs(f.y)*2.,3.);float t=ck>.5?a:b;float f2=F(u*6.,vec2(6.)),s=N(u*vec2(56.,7.),vec2(56.,7.)),s2=N(u*vec2(7.,56.),vec2(7.,56.));v=vec3(.72+t*.24+(f2-.5)*.32+(s-.5)*.14+(s2-.5)*.14);h=.2+t*.6+f2*.2;`,
+`v=vec3(1.);`,`v=vec3(1.);`,
+// snow: soft drifts, a crust with sparkling grain
+`float f=F(u*3.,vec2(3.)),g=F(u*22.,vec2(22.)),k=N(u*240.,vec2(240.)),d=F(vec2(u.x*3.+f*1.4,u.y*9.),vec2(3.,9.));v=vec3(.94+(f-.5)*.1+(g-.5)*.08+(k-.5)*.07);h=.3+f*.35+d*.3+g*.14;`];
 let tex=null;
-export function makeSurf(ren,S=512){if(tex)return tex;const L=LAYERS.length,d=new Uint8Array(S*S*4*L),rt=new THREE.WebGLRenderTarget(S,S,{depthBuffer:false,generateMipmaps:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});const sc=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2));q.frustumCulled=false;sc.add(q);const old=ren.getRenderTarget();
-  LAYERS.forEach((src,i)=>{const m=q.material=new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,vertexShader:'in vec3 position;out vec2 vU;void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;precision highp int;in vec2 vU;out vec4 o;${NOISE}\nvoid main(){vec2 u=vU;vec3 v=vec3(1.);float h=.5;${src}\no=vec4(clamp(v*.5,0.,1.),clamp(h,0.,1.));}`});ren.setRenderTarget(rt);ren.render(sc,cam);const b=new Uint8Array(S*S*4);ren.readRenderTargetPixels(rt,0,0,S,S,b);
-    // every layer averages to exactly 1 so that it only adds texture and never changes the colour
-    const av=[0,0,0];for(let k=0;k<b.length;k+=4)for(let c=0;c<3;c++)av[c]+=b[k+c];const f=av.map(a=>127.5/Math.max(1,a/(S*S)));for(let k=0;k<b.length;k+=4){for(let c=0;c<3;c++)b[k+c]=Math.min(255,b[k+c]*f[c])}d.set(b,i*S*S*4);m.dispose()});
-  ren.setRenderTarget(old);rt.dispose();q.geometry.dispose();const t=tex=new THREE.DataArrayTexture(d,S,S,L);t.format=THREE.RGBAFormat;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());t.needsUpdate=true;uSurf.value=t;return t}
+const picture=n=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('picture '+n));i.src=new URL('../assets/tex/'+n,import.meta.url).href});
+export async function makeSurf(ren,S=1024){if(tex)return tex;const L=LAYERS.length,d=new Uint8Array(S*S*4*L),nd=new Uint8Array(S*S*4*L),cv=document.createElement('canvas');cv.width=cv.height=S;const cx=cv.getContext('2d',{willReadFrequently:true}),px=i=>{cx.drawImage(i,0,0,S,S);return cx.getImageData(0,0,S,S).data};
+  const pics=await Promise.all(Object.entries(PHOTO).map(async([i,n])=>[+i,await picture(n+'_c.jpg'),await picture(n+'_n.jpg')])),got=new Set(pics.map(p=>p[0]));
+  // every layer averages to exactly 1 so that it only adds texture and never changes the colour
+  const level=(b,i)=>{const av=[0,0,0];for(let k=0;k<b.length;k+=16)for(let c=0;c<3;c++)av[c]+=b[k+c];const f=av.map(a=>127.5/Math.max(1,a/(S*S/4)));for(let k=0;k<b.length;k+=4)for(let c=0;c<3;c++){const v=b[k+c]*f[c];b[k+c]=v>255?255:v}d.set(b,i*S*S*4)};
+  for(const [i,c,n] of pics){const a=new Uint8Array(px(c)),q=px(n),o=i*S*S*4;for(let k=0;k<a.length;k+=4){a[k+3]=q[k+2];nd[o+k]=q[k];nd[o+k+1]=255-q[k+1];nd[o+k+2]=q[k+2];nd[o+k+3]=255}level(a,i)}
+  const rt=new THREE.WebGLRenderTarget(S,S,{depthBuffer:false,generateMipmaps:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});const sc=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2));q.frustumCulled=false;sc.add(q);const old=ren.getRenderTarget();
+  LAYERS.forEach((src,i)=>{if(got.has(i))return;const m=q.material=new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,vertexShader:'in vec3 position;out vec2 vU;void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;precision highp int;in vec2 vU;out vec4 o;${NOISE}\nvoid main(){vec2 u=vU;vec3 v=vec3(1.);float h=.5;${src}\no=vec4(clamp(v*.5,0.,1.),clamp(h,0.,1.));}`});ren.setRenderTarget(rt);ren.render(sc,cam);const b=new Uint8Array(S*S*4);ren.readRenderTargetPixels(rt,0,0,S,S,b);level(b,i);m.dispose();
+    const o=i*S*S*4,M=S-1,K=S/1024*5;for(let y=0;y<S;y++)for(let x=0;x<S;x++){const a=(yy,xx)=>b[((yy&M)*S+(xx&M))*4+3]/255;const dx=(a(y,x-1)-a(y,x+1))*K,dy=(a(y-1,x)-a(y+1,x))*K,l=1/Math.sqrt(1+dx*dx+dy*dy),k=o+(y*S+x)*4;nd[k]=dx*l*127+128;nd[k+1]=dy*l*127+128;nd[k+2]=b[(y*S+x)*4+3];nd[k+3]=255}});
+  ren.setRenderTarget(old);rt.dispose();q.geometry.dispose();const mk=a=>{const t=new THREE.DataArrayTexture(a,S,S,L);t.format=THREE.RGBAFormat;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(S>=1024?8:S>=512?4:2,ren.capabilities.getMaxAnisotropy());t.needsUpdate=true;t.onUpdate=()=>{t.image={data:null,width:S,height:S,depth:L};t.onUpdate=null};return t};tex=mk(d);uSurf.value=tex;uSurfN.value=mk(nd);return tex}
+export const uSurfN={value:null};
 export const uSurf={value:null};
 export const surfTex=()=>tex;
 
@@ -44,9 +55,9 @@ const BUMP=`vec3 bumpN(vec3 vp,vec3 n,vec2 dh,float fd){vec3 a=normalize(dFdx(vp
 // kind: 'any' reads the colour (browns become timber, everything else stone), or a fixed layer
 export function grained(mat,key,{layer=null,scale=1,amt=1,bump=.012,rough=0}={}){return patch(mat,'grain-'+key,sh=>{sh.uniforms.tSurf=uSurf;GRAIN_V(sh);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nprecision highp sampler2DArray;uniform sampler2DArray tSurf;varying vec2 vGr;float gH;\n${BUMP}`)
-   .replace('#include <color_fragment>',`#include <color_fragment>\n{vec4 g;${layer==null?`float mx=max(vColor.r,max(vColor.g,vColor.b)),mn=min(vColor.r,min(vColor.g,vColor.b));float wd=step(vColor.g*1.04,vColor.r)*step(vColor.b,vColor.g)*step(.5,(mx-mn)/max(mx,.001));g=wd>.5?texture(tSurf,vec3(vGr*vec2(.42,.9),6.)):texture(tSurf,vec3(vGr*.62,3.));`:`g=texture(tSurf,vec3(vGr*${scale.toFixed(3)},${layer}.));`}diffuseColor.rgb*=mix(vec3(1.),g.rgb*2.,${amt.toFixed(2)});gH=g.a;}`)
+   .replace('#include <color_fragment>',`#include <color_fragment>\n{vec4 g;${layer==null?`float mx=max(vColor.r,max(vColor.g,vColor.b)),mn=min(vColor.r,min(vColor.g,vColor.b));float wd=step(vColor.g*1.04,vColor.r)*step(vColor.b,vColor.g)*step(.5,(mx-mn)/max(mx,.001));g=wd>.5?texture(tSurf,vec3(vGr*vec2(.42,.9),6.)):texture(tSurf,vec3(vGr*.62,3.));`:`g=texture(tSurf,vec3(vGr*${scale.toFixed(3)},${layer}.));`}diffuseColor.rgb*=mix(vec3(1.),g.rgb*2.,${amt.toFixed(2)}${layer==7?'*(1.-smoothstep(.006,.02,max(fwidth(vGr.x),fwidth(vGr.y))))':''});gH=g.a;}`)
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(.5-gH)*${rough.toFixed(2)},.05,1.);`)
-   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>\n{float fd=smoothstep(26.,5.,length(vViewPosition));if(fd>0.)normal=bumpN(-vViewPosition,normal,vec2(dFdx(gH),dFdy(gH))*${bump.toFixed(4)}*fd,faceDirection);}`)})}
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>\n{float fd=smoothstep(26.,5.,length(vViewPosition));if(fd>0.)normal=bumpN(-vViewPosition,normal,vec2(dFdx(gH),dFdy(gH))*${bump.toFixed(4)}*fd${layer==7?'*(1.-smoothstep(.004,.014,max(fwidth(vGr.x),fwidth(vGr.y))))':''},faceDirection);}`)})}
 // the same for models that only carry a colour picture: laid on from three sides, in metres
 export function grainedTri(mat,key,{layer=null,scale=.7,amt=.75,bump=.012}={}){return patch(mat,'gtri-'+key,sh=>{sh.uniforms.tSurf=uSurf;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vOP,vON;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOP=position;vON=normal;\n#ifdef USE_INSTANCING\nvOP*=length(instanceMatrix[0].xyz);vOP+=fract(instanceMatrix[3].xzx*.37)*3.;\n#endif');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nprecision highp sampler2DArray;uniform sampler2DArray tSurf;varying vec3 vOP,vON;float gH;\n${BUMP}`)

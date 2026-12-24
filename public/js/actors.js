@@ -1,12 +1,19 @@
 // Humanoid factory: merges outfit parts, heads, hair and gear into one skinned body, plus its animator.
 import {runStrike,strap} from './strikes.js';
-import {THREE,V3,clamp,lerp,damp,noise,rng} from './util.js';
+import {patch,THREE,V3,clamp,lerp,damp,noise,rng} from './util.js';
 import {A,plain,recolor} from './assets.js';
 import {mergeGeometries} from '../lib/BufferGeometryUtils.js';
 import {geo} from './build.js';
 const PI=Math.PI,RIG={},CACHE=new Map();
 const col=c=>new THREE.Color(c);let JN=[];
 
+// skin lets light through a little; cloth and hair catch the sky along their edges
+const living=(m,skin)=>patch(m,'live'+skin,sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`{float nv=1.-saturate(dot(normal,normalize(vViewPosition)));outgoingLight+=irradiance*RECIPROCAL_PI*(nv*nv*nv*(diffuseColor.rgb*.9+.05)+diffuseColor.rgb*.22);
+ ${skin?`#if NUM_DIR_LIGHTS>0
+ float nl=dot(normal,directionalLights[0].direction);outgoingLight+=diffuseColor.rgb*vec3(1.,.36,.2)*directionalLights[0].color*RECIPROCAL_PI*(max(nl+.4,0.)/1.4-max(nl,0.))*mix(.25,1.,sunK)*.8;
+ #endif`:''}
+ }
+ #include <opaque_fragment>`)});
 export function initRigs(){{const j=A.char.parser.json;JN=j.skins[0].joints.map(i=>j.nodes[i].name)}
   for(const g of ['M','F']){const names=[],any=A.charNodes[g+'_Ranger__Body'];const root=any.isSkinnedMesh?any:any.getObjectByProperty('isSkinnedMesh',true);const sk=root.skeleton;let top=sk.bones[0];while(top.parent)top=top.parent;top.updateMatrixWorld(true);const R=RIG[g]={bones:[],idx:{},wp:{},parts:{}};
     sk.bones.forEach((b,i)=>{b.updateWorldMatrix(true,false);R.idx[JN[i]]=i;R.bones.push({name:JN[i],parent:sk.bones.indexOf(b.parent),pos:b.position.clone(),quat:b.quaternion.clone(),scale:b.scale.clone(),world:b.matrixWorld.clone()});R.wp[JN[i]]=V3().setFromMatrixPosition(b.matrixWorld)});R.inv=R.bones.map(b=>b.world.clone().invert());
@@ -15,7 +22,8 @@ export function initRigs(){{const j=A.char.parser.json;JN=j.skins[0].joints.map(
     for(const k in A.charNodes){const [a,b]=k.split('__');if(a.startsWith(g+'_'))load(a.slice(2)+'.'+b,A.charNodes[k])}
     for(const k in A.charNodes)if(k.startsWith('Hair_'))load(k.split('__')[0],A.charNodes[k])}
   // materials
-  const seen={};for(const g in RIG)for(const k in RIG[g].parts)for(const p of RIG[g].parts[k])if(!seen[p.mat]){const m=p.src;seen[p.mat]=1;m.vertexColors=true;m.metalness=0;m.roughness=.82;if(m.map)m.map.anisotropy=4;else m.color.set('#fff');A.mats['ch:'+p.mat]=m;if(/MI_(Ranger|Peasant)$/.test(p.mat)){const q=m.clone();q.map=recolor(m.map,0,.12,1.45);A.mats['ch:'+p.mat+'G']=q}if(/Superhero/.test(p.mat)){const q=m.clone();q.map=recolor(m.map,0,.1,1.55);A.mats['ch:'+p.mat+'G']=q}if(/Hair/.test(p.mat)){m.map=null;m.roughness=.6}}
+  const seen={};for(const g in RIG)for(const k in RIG[g].parts)for(const p of RIG[g].parts[k])if(!seen[p.mat]){const m=p.src;seen[p.mat]=1;m.vertexColors=true;m.metalness=0;m.roughness=.82;if(m.map)m.map.anisotropy=4;else m.color.set('#fff');A.mats['ch:'+p.mat]=m;if(/MI_(Ranger|Peasant)$/.test(p.mat)){const q=m.clone();q.map=recolor(m.map,0,.12,1.45);A.mats['ch:'+p.mat+'G']=q}if(/Superhero/.test(p.mat)){const q=m.clone();q.map=recolor(m.map,0,.1,1.55);A.mats['ch:'+p.mat+'G']=q}if(/Hair/.test(p.mat)){m.map=null;m.roughness=.52}}
+  for(const k in A.mats)if(/^ch:/.test(k)&&!/Eyes/.test(k)){const m=A.mats[k];if(/Superhero|Regular|Skin/.test(k))m.roughness=.58;living(m,/Superhero|Regular|Skin/.test(k)?1:0)}
   A.mats['ch:MI_Eyes'].roughness=.2;A.mats['ch:EyesGlow']=new THREE.MeshStandardMaterial({vertexColors:true,emissive:'#fff',emissiveIntensity:1});A.mats['ch:EyesGlow']=A.mats.glow;return RIG}
 export const rig=g=>RIG[g];
 export const P={ // names of outfit pieces

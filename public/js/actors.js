@@ -1,6 +1,6 @@
 // Humanoid factory: merges outfit parts, heads, hair and gear into one skinned body, plus its animator.
 import {runStrike,strap} from './strikes.js';
-import {patch,THREE,V3,clamp,lerp,damp,noise,rng} from './util.js';
+import {U,patch,THREE,V3,clamp,lerp,damp,noise,rng} from './util.js';
 import {A,plain,recolor} from './assets.js';
 import {mergeGeometries} from '../lib/BufferGeometryUtils.js';
 import {geo} from './build.js';
@@ -8,7 +8,10 @@ const PI=Math.PI,RIG={},CACHE=new Map();
 const col=c=>new THREE.Color(c);let JN=[];
 
 // skin lets light through a little; cloth and hair catch the sky along their edges
-const living=(m,skin)=>patch(m,'live'+skin,sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`{float nv=1.-saturate(dot(normal,normalize(vViewPosition)));outgoingLight+=irradiance*RECIPROCAL_PI*(nv*nv*nv*(diffuseColor.rgb*.9+.05)+diffuseColor.rgb*.22);
+const living=(m,skin)=>patch(m,'live'+skin,sh=>{sh.uniforms.uAct=U.uAct;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec2 uAct;').replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+#ifdef USE_FOG
+{float ad=distance(vFogW,cameraPosition);if(ad>uAct.x&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<(ad-uAct.x)/(uAct.y-uAct.x))discard;}
+#endif`).replace('#include <opaque_fragment>',`{float nv=1.-saturate(dot(normal,normalize(vViewPosition)));outgoingLight+=irradiance*RECIPROCAL_PI*(nv*nv*nv*(diffuseColor.rgb*.9+.05)+diffuseColor.rgb*.22);
  ${skin?`#if NUM_DIR_LIGHTS>0
  float nl=dot(normal,directionalLights[0].direction);outgoingLight+=diffuseColor.rgb*vec3(1.,.36,.2)*directionalLights[0].color*RECIPROCAL_PI*(max(nl+.4,0.)/1.4-max(nl,0.))*mix(.25,1.,sunK)*.8;
  #endif`:''}

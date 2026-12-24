@@ -43,8 +43,9 @@ export class Light{
     this.mSh=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,vertexShader:VS,uniforms:{tH:{value:T.tH},tCn:{value:this.can},uSize:{value:new THREE.Vector2(T.size,T.res)},L:{value:V3()}},
       fragmentShader:`precision highp sampler2D;varying vec2 vUv;uniform sampler2D tH,tCn;uniform vec2 uSize;uniform vec3 L;
  float hA(vec2 uv){ivec2 i=ivec2(clamp(uv*(uSize.y-1.)+.5,vec2(0.),vec2(uSize.y-1.)));return texelFetch(tH,i,0).r;}
- void main(){vec2 d=normalize(L.xz+1e-5);float tn=max(L.y,.03)/max(length(L.xz),.02);float a=-60.,b=-60.;float t=0.,s=2.4;float h0=hA(vUv);b=h0+texture2D(tCn,vUv).r*40.*.55-2.;
- for(int i=0;i<34;i++){t+=s;s*=1.115;vec2 u=vUv+d*t/uSize.x;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float h=max(hA(u),0.)-t*tn;a=max(a,h-.3);b=max(b,h+texture2D(tCn,u).r*40.*.9);}
+ float hS(vec2 uv){vec2 p=clamp(uv*(uSize.y-1.),vec2(0.),vec2(uSize.y-1.001)),f=fract(p);ivec2 i=ivec2(p);return mix(mix(texelFetch(tH,i,0).r,texelFetch(tH,i+ivec2(1,0),0).r,f.x),mix(texelFetch(tH,i+ivec2(0,1),0).r,texelFetch(tH,i+ivec2(1,1),0).r,f.x),f.y);}
+ void main(){vec2 d=normalize(L.xz+1e-5);float tn=max(L.y,.03)/max(length(L.xz),.02);float a=-60.,b=-60.;float t=0.,s=2.4;float h0=hS(vUv);b=h0+texture2D(tCn,vUv).r*40.*.55-2.;
+ for(int i=0;i<34;i++){t+=s;s*=1.115;vec2 u=vUv+d*t/uSize.x;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float h=max(i<9?hS(u):hA(u),0.)-t*tn;/* a slope must not shade itself */a=max(a,h-.3-2.4*exp(-t*.075));b=max(b,h-2.*exp(-t*.075)+texture2D(tCn,u).r*40.*.9);}
  gl_FragColor=vec4(a,max(a,b),0.,1.);}`});
     this.fi=0;this.row=0;this.full=true}
   draw(m,t){this.quad.material=m;const o=this.r.getRenderTarget(),au=this.r.autoClear;this.r.autoClear=false;this.r.setRenderTarget(t);this.r.render(this.scene,this.cam);this.r.setRenderTarget(o);this.r.autoClear=au}

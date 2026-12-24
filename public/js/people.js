@@ -1,5 +1,5 @@
 // Everybody else: families at home, shopkeepers behind counters, people going about their day, stable horses.
-import {THREE,V3,clamp,damp,angDamp,R,dist2,rng,emit} from './util.js';
+import {U,THREE,V3,clamp,damp,angDamp,R,dist2,rng,emit} from './util.js';
 import {G,SET} from './core.js';
 import {PLACES as P} from './places.js';
 import {ROOMS} from './interiors.js';
@@ -74,12 +74,14 @@ export class Walker extends Npc{
   sync(){super.sync();if(this.horse){this.actor.root.position.y+=this.horse.mountY-.98}}
   remove(){this.free();this.horse?.root.removeFromParent();super.remove()}
 }
+// nobody appears or vanishes while you are looking
+const unseen=p=>{const c=G.cam,x=p.x-c.position.x,z=p.z-c.position.z,d=hyp(x,z);if(d>U.uAct.value.y)return true;const e=c.matrixWorld.elements;return (-x*e[8]-z*e[10])/d<.35};
 const nWalk=()=>[7,10,15,18][SET.quality??2];let wt=0,seedN=1;
 hooks.step=dt=>{const z=G.zone,h=G.hero.pos;for(const n of G.npcs)if(n.d.spar&&!n.talking&&!G.cine){n.sT=(n.sT??R()*3)-dt;if(n.sT<0){n.sT=R.range(1.4,3);n.play(R.pick(['Sword_Regular_A','Sword_Regular_B','Sword_Attack','Sword_Block']),{speed:1.1,fade:.1,out:.2});if(dist2(n.pos.x,n.pos.z,h.x,h.z)<14)Audio.sfx('clang',n.pos,.25)}}
-  if(z.id!='world')return;wt-=dt;if(wt>0)return;wt=.35;for(const t of TOWNS){const c=P[t],d=dist2(c.x,c.z,h.x,h.z),L=L_(t);if(!L)continue;const mine=G.npcs.filter(n=>n.w&&n.town==t);if(d<c.r+60&&!G.boss){const night=G.sky.time>21.5||G.sky.time<5.6,want=night?4:nWalk();if(mine.length<want){const has=q=>mine.some(q);let d0;const id='w'+t+(seedN++);if(!has(n=>n.horse)&&mine.length>1)d0={id,n:RIDER[t]?RIDER[t][0]:t=='vail'?'Mounted Guard':t=='waywater'?'Harbour Rider':'Star Rider',o:{g:R()<.5?'F':'M',role:'guard',c:{vail:'#3a5a8a',waywater:'#2a6a7a',mysteria:'#5a3a8a'}[t]||RIDER[t][1],seed:seedN%900},lines:['Roads are clear. Ish.','Up here you can see over the stalls. Best part of the job.'],horse:{vail:'bay',waywater:'grey',mysteria:'black'}[t]||RIDER[t][2]};else if(!night&&mine.filter(n=>n.d.kid).length<2&&mine.length>3)d0=person(R.int(1,9e5),t,{id,kid:1,x:{kid:1}});else d0=person(R.int(1,9e5),t,{id});
-        const N=L.nodes,pool=[];N.forEach((n,i)=>{const q=hyp(n.x-h.x,n.z-h.z);if(n.e.length&&n.t!='x'&&(d0.horse?n.t=='road':d0.kid?n.t=='square':1)&&(L.warm?q>26&&q<90:q>7))pool.push(i)});if(pool.length){const w=new Walker(d0,t,R.pick(pool));if(!L.warm)w.T=R()*2;mine.push(w);if(mine.length>=want)L.warm=1;wt=L.warm?.35:.03}}
-      else if(night&&mine.length>want+1)mine.find(n=>dist2(n.pos.x,n.pos.z,h.x,h.z)>30)?.remove();
+  if(z.id!='world')return;wt-=dt;if(wt>0)return;wt=.35;for(const t of TOWNS){const c=P[t],d=dist2(c.x,c.z,h.x,h.z),L=L_(t);if(!L)continue;const mine=G.npcs.filter(n=>n.w&&n.town==t);if(d<c.r+U.uAct.value.y+14&&!G.boss){const night=G.sky.time>21.5||G.sky.time<5.6,want=night?4:nWalk();if(mine.length<want){const has=q=>mine.some(q);let d0;const id='w'+t+(seedN++);if(!has(n=>n.horse)&&mine.length>1)d0={id,n:RIDER[t]?RIDER[t][0]:t=='vail'?'Mounted Guard':t=='waywater'?'Harbour Rider':'Star Rider',o:{g:R()<.5?'F':'M',role:'guard',c:{vail:'#3a5a8a',waywater:'#2a6a7a',mysteria:'#5a3a8a'}[t]||RIDER[t][1],seed:seedN%900},lines:['Roads are clear. Ish.','Up here you can see over the stalls. Best part of the job.'],horse:{vail:'bay',waywater:'grey',mysteria:'black'}[t]||RIDER[t][2]};else if(!night&&mine.filter(n=>n.d.kid).length<2&&mine.length>3)d0=person(R.int(1,9e5),t,{id,kid:1,x:{kid:1}});else d0=person(R.int(1,9e5),t,{id});
+        const N=L.nodes,pool=[];N.forEach((n,i)=>{const q=hyp(n.x-h.x,n.z-h.z);if(n.e.length&&n.t!='x'&&(d0.horse?n.t=='road':d0.kid?n.t=='square':1)&&(L.warm?q>26&&(d0.horse||d0.kid?unseen(n):n.t=='door'):q>7))pool.push(i)});if(pool.length){const w=new Walker(d0,t,R.pick(pool));if(!L.warm)w.T=R()*2;else if(!d0.horse&&!d0.kid){w.inside=1;w.inT=R.range(.4,5)}mine.push(w);if(mine.length>=want)L.warm=1;wt=L.warm?.35:.03}}
+      else if(night&&mine.length>want+1)mine.find(n=>n.inside||dist2(n.pos.x,n.pos.z,h.x,h.z)>30&&unseen(n.pos))?.remove();
       // sellers behind their tables
       L.stalls.forEach((s,i)=>{const id='st'+t+i;if(s.own&&!night&&!npc(id)&&!L['s'+i]){L['s'+i]=1;const n=new Npc(person(7000+i*13+t.length*100,t,{id,job:['Fruit Seller','Potion Peddler','Cloth Seller','Pie Seller','Trinket Seller'][s.k],role:R.pick(['cook','farmer','noble']),lines:['Fresh today! Or yesterday! Fresh this week!','Touching is buying. That is the law. My law.','Two for the price of three. No wait.'],x:{shop:s.k==1?'apoth':s.k==4?'relic':s.k==3||s.k==0?'food':'shop',icon:'shop'}}),s.own[0],s.own[1],s.own[2]);n.town=t}})}
-    else if(d>c.r+90&&mine.length){for(const n of mine)n.remove();L.warm=0;L.stalls.forEach((_,i)=>L['s'+i]=0)}}};
+    else if(d>c.r+U.uAct.value.y+40&&mine.length){for(const n of mine)n.remove();L.warm=0;L.stalls.forEach((_,i)=>L['s'+i]=0)}}};
 hooks.room=roomFolk;hooks.enter=stallHorses;

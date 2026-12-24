@@ -1,6 +1,7 @@
 // The three towns: houses that sit on their hill, river or crater, with signs, yards, bridges and a plan for who walks where.
 import {THREE,V3,rng,smooth,clamp,lerp,noise} from './util.js';
 import {A,Builder} from './assets.js';
+import {ribbon} from './water.js';
 import * as B from './build.js';
 import {PLACES as P} from './places.js';
 import {ROOMS,addRoom} from './interiors.js';
@@ -191,7 +192,7 @@ export function buildTown(key,ctx){const {zone,S,at,st,pr,put,placeHouse,light,k
   for(const b of L.keep)yard(b);
   // --- what makes this place this place
   const jetty=(x,z,ry,len,w=1.2)=>{const y=1.25,D=[Math.sin(ry),Math.cos(ry)],m=[x+D[0]*len/2,z+D[1]*len/2];for(let i=0;i<len/.5;i++)W.geo(geo.box(w*2,.1,.46),'flat',...X(x+D[0]*(i+.5)*.5,y-.05,z+D[1]*(i+.5)*.5),ry,1,{color:i%3?'#75604a':'#64503c'});for(let i=0;i<=len/3;i++)for(const s of [-1,1])W.geo(geo.cyl(.12,.16,4.6,7),'flat',...X(x+D[0]*i*3+D[1]*s*w,y-1.6,z+D[1]*i*3-D[0]*s*w),0,1,{color:'#43352a'});zone.plat(m[0],m[1],w,len/2+.1,ry,y+.02);return m};
-  if(R.brook){const p=[],ix=[],B_=R.brook,n=B_.length;B_.forEach(([x,z,y],i)=>{const a=B_[Math.max(0,i-1)],b=B_[Math.min(n-1,i+1)],l=hyp(b[0]-a[0],b[1]-a[1])||1,nx=(b[1]-a[1])/l,nz=-(b[0]-a[0])/l;for(const s of [-1.35,0,1.35])p.push(x+nx*s*2,y,z+nz*s*2);if(i)for(let k=0;k<2;k++){const q=i*3+k;ix.push(q-3,q,q-2,q-2,q,q+1)}});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);(zone.brooks??=[]).push(g);
+  if(R.brook){const B_=R.brook,n=B_.length;(zone.brooks??=[]).push(ribbon(R.brook.map(q=>[q[0],q[1],q[2],2.7]),{pad:0,min:-99}));
     for(let i=2;i<n;i+=3)for(const s of [-1,1])if(r()<.7){const [x,z]=B_[i],q=r.range(2.3,3.4)*s,a=r()*6,px=x+Math.cos(a)*q,pz=z+Math.sin(a)*q;if(!R.l.some(o=>o.s.some(f=>hyp(f.x-px,f.z-pz)<o.w+.8)))S.add(r.pick(['Rock_Medium_1','Rock_Medium_3','Rock_Medium_4','Pebble_Round_1','Fern_1','Plant_5']),px,at(px,pz)-.12,pz,r()*6,r.range(.3,.7))}}
   if(Q.pond){const [x0,z0,R0]=Q.pond,x=c.x+x0,z=c.z+z0,y=R.brook?R.brook.at(-1)[2]:at(x,z)-.35;cells(T,x,z,R0+7,(q,a,b,d)=>{const t=d<R0?y-.35-1.3*(1-(d/R0)**2):lerp(y+.12,T.H[q],smooth(R0,R0+7,d));if(d<R0?T.H[q]>t:T.H[q]>t||d<R0+2.8)T.H[q]=d<R0?t:Math.max(y+.12,t)});const g=new THREE.CircleGeometry(R0+1.6,30);g.rotateX(-PI/2);g.translate(x,y-.02,z);(zone.brooks??=[]).push(g);for(let i=0;i<14;i++){const a=i/14*TAU+r()*.3,q=R0+r.range(.4,1.6);S.add(r.pick(['Fern_1','Grass_Wheat','Plant_5','Plant_4','Rock_Medium_3']),x+Math.cos(a)*q,at(x+Math.cos(a)*q,z+Math.sin(a)*q)-.1,z+Math.sin(a)*q,r()*6,r.range(.4,.8))}}
   features(key,{zone,S,st,W,X,c,at,R,lots,free,lamp,N,r,base,Q,dist,light,put,pr,tx,BR,UB,fmat,fcol,fcap,jetty});

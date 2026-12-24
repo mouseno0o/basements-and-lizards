@@ -3,7 +3,8 @@ import {buildSites} from './sites.js';
 import {placeDeeds} from './deeds.js';
 import {placeWonders} from './wonders.js';
 import {THREE,V3,noise,fbm,ridged,rng,smooth,clamp,lerp,U,dist2} from './util.js';
-import {Terrain,Grass,makeWater} from './terrain.js';
+import {Terrain,Grass} from './terrain.js';
+import {makeWater,sources} from './water.js';
 import {Scatter} from './scatter.js';
 import {A,Builder} from './assets.js';
 import {Zone} from './zone.js';
@@ -55,6 +56,7 @@ export async function buildWorld(renderer,Q,progress){
   const sm=(n,max=95,o={})=>S.type(n,[{parts:PC[n],max,shadow:!!o.shadow}],{rad:o.rad||3});
   for(const n of ['Bush_Common','Bush_Common_Flowers','Bush_Large'])sm(n,130,{shadow:true,rad:4});for(const n of ['Fern_1','Flower_1_Group','Flower_2_Group','Flower_3_Group','Flower_4_Group','Flower_6','Flower_7_Group','Grass_Wheat','Mushroom_Common','Mushroom_RedCap','Plant_1_Big','Plant_2_Big','Plant_5','Plant_4','Pebble_Round_1','Pebble_Square_3'])sm(n,70);
   for(const n of ['Rock_Big_1','Rock_Big_2'])sm(n,700,{shadow:true,rad:7});for(const n of ['Rock_Medium_1','Rock_Medium_3','Rock_Medium_4'])sm(n,320,{shadow:true,rad:4});
+  sources(zone,S,at);
   const VEG={0:{t:[['CommonTree_1',3],['CommonTree_3',3],['CommonTree_4',2]],d:.34,s:[1,1.6],u:[['Bush_Common_Flowers',2],['Flower_1_Group',2],['Flower_2_Group',2],['Fern_1',1],['Mushroom_Common',1]],rock:.05},
    1:{t:[['Pine_1',3],['Pine_4',3],['Pine_5',3],['GiantPine_1',1]],d:.62,s:[1.1,2.1],u:[['Fern_1',3],['Bush_Large',1],['Mushroom_RedCap',2],['Mushroom_Common',1]],rock:.09},
    2:{t:[['CommonTree_4',1],['CommonTree_3',1]],d:.035,s:[1.1,1.6],u:[['Grass_Wheat',9],['Flower_4_Group',1],['Flower_3_Group',1]],rock:.03,ud:1.6},
@@ -65,7 +67,7 @@ export async function buildWorld(renderer,Q,progress){
    8:{t:[['TwistedTree_1',2],['TwistedTree_4',2],['TallThick_2',4],['TallThick_5',4],['GiantPine_4',3]],d:.78,s:[1,1.75],u:[['Plant_2_Big',3],['Mushroom_RedCap',4],['Mushroom_Common',2],['Fern_1',4],['Plant_4',2],['Bush_Large',1]],rock:.07,ud:1.4},
    9:{t:[['Pine_1',3],['Pine_4',2],['GiantPine_1',1],['DeadTree_3',1]],d:.2,s:[1,1.7],u:[['Pebble_Round_1',1]],rock:.12,ud:.2,rc:[2.2,2.5,2.9],tc:'#c4d4dc'}};
   const wp=(l)=>{let s=0;for(const q of l)s+=q[1];let k=r()*s;for(const q of l)if((k-=q[1])<=0)return q[0];return l[0][0]};const BIO=(x,z)=>bio[T.idx(x,z)];zone.biome=(x,z)=>T.inside(x,z)?BIO(x,z):0;
-  const placeKeep=(x,z,m)=>{if(onBridge(x,z,Math.max(0,m)))return false;for(const k in P){const p=P[k];if(p.kind=='region'||p.kind=='lake')continue;const q=k=='valorhorn'?48:k=='cinder'?80:k=='frostmere'?0:k=='crater'?20:p.r*(p.kind=='town'?.92:1);if(dist2(x,z,p.x,p.z)<q+m)return false}const e=9+m;for(const p of pois)if(Math.abs(p.x-x)<e&&Math.abs(p.z-z)<e&&dist2(x,z,p.x,p.z)<e)return false;return true};
+  const placeKeep=(x,z,m)=>{if(onBridge(x,z,Math.max(0,m)))return false;for(const k in P){const p=P[k];if(p.kind=='region'||p.kind=='lake')continue;const q=k=='valorhorn'?48:k=='cinder'?80:k=='frostmere'?0:k=='crater'?20:p.r*(p.kind=='town'?.92:1);if(dist2(x,z,p.x,p.z)<q+m)return false}for(const p of zone.heads)if(dist2(x,z,p.x,p.z)<p.r+m)return false;const e=9+m;for(const p of pois)if(Math.abs(p.x-x)<e&&Math.abs(p.z-z)<e&&dist2(x,z,p.x,p.z)<e)return false;return true};
   const RW=(x,z)=>rw[T.idx(x,z)],wet=(x,z,m=0)=>{const wl=zone.waters;if(!wl)return false;if(wl.level(x,z)>0)return true;for(let i=0;m&&i<6;i++)if(wl.level(x+Math.cos(i*1.047)*m,z+Math.sin(i*1.047)*m)>0)return true;return false};let nt=0;const treeR={DeadTree:.35,Birch:.28,Pine:.35,TallThick:.7,TwistedTree:.8,GiantPine:.5,CherryBlossom:.6,CommonTree:.42};
   const gs=9.2;for(let gz=-1780;gz<1780;gz+=gs)for(let gx=-1780;gx<1780;gx+=gs){const x=gx+r()*gs,z=gz+r()*gs;const h=at(x,z);if(h<1.5||wet(x,z,1.6))continue;const b=BIO(x,z),v=VEG[b],sl=T.slope(x,z);const cl=clamp(.55+noise(x*.009+50,z*.009)*.95);
     if(r()<v.d*cl*1.35&&sl<.75&&RW(x,z)<.02&&h<205&&placeKeep(x,z,3)){const n=wp(v.t),s=r.range(...v.s)*(h>120?.7:1),k=n.split('_')[0];const hue=r.range(.82,1.12);S.add(n,x,h-.25,z,r()*6.28,[s,s*r.range(.9,1.15),s],v.tc?new THREE.Color(v.tc).multiplyScalar(hue):new THREE.Color(hue,hue*r.range(.95,1.05),hue*.96));zone.circle(x,z,(treeR[k]||.4)*s,h-1,h+7*s,{nocam:1});T.shade(x,z,(k=='DeadTree'?1.5:4.6)*s,.36);nt++}
@@ -97,7 +99,7 @@ export async function buildWorld(renderer,Q,progress){
   {const t={roadD,stampDisc,hAt:at,biome:zone.biome,paint,gravel};buildSites(zone,S,T,t);placeDeeds(zone,S,T,t);placeWonders(zone,S,T,t)}
   T.finalize();T.build();zone.root.add(T.group,S.group);
   zone.grass=new Grass(T,Q.grass||26000);zone.root.add(zone.grass.mesh);
-  zone.water=makeWater(T);zone.water.material.uniforms.uIce.value.set(P.frostmere.x,P.frostmere.z,P.frostmere.r*1.15,1);zone.root.add(zone.water);zone.waterY=0;zone.steep=1;for(const g of zone.brooks||[]){const w=makeWater(T,{geo:g,shallow:'#4f9a96',deep:'#123c4a'});zone.root.add(w);(zone.brookM??=[]).push(w)}
+  zone.water=makeWater(T);zone.water.material.uniforms.uIce.value.set(P.frostmere.x,P.frostmere.z,P.frostmere.r*1.15,1);zone.root.add(zone.water);zone.waterY=0;zone.steep=1;{let mt=null;for(const g of zone.brooks||[]){const w=makeWater(T,{geo:g,mat:mt});mt??=w.material;zone.root.add(w);(zone.brookM??=[]).push(w)}}
   await tick(.97);return zone}
 
 // ------------------------------------------------------------------ places

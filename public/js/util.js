@@ -36,12 +36,14 @@ export const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.cl
 export const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // Uniforms shared by every material in the scene (fog, wind, time)
-export const U={uTime:{value:0},uSunDir:{value:V3(0,1,0)},uSunFog:{value:new THREE.Color('#ffd9a0')},uFogH:{value:new THREE.Vector4(.0014,.012,0,0)},uWind:{value:.6},uHero:{value:V3()},uGlow:{value:0}};
+export const U={uTime:{value:0},uSunDir:{value:V3(0,1,0)},uSunFog:{value:new THREE.Color('#ffd9a0')},uFogH:{value:new THREE.Vector4(.0014,.012,0,0)},uAct:{value:new THREE.Vector2(100,120)},uWind:{value:.6},uHero:{value:V3()},uGlow:{value:0}};
 const C=THREE.ShaderChunk;
-C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogW;\n#endif';
-C.fog_vertex='#ifdef USE_FOG\nvFogW=transpose(mat3(viewMatrix))*mvPosition.xyz+cameraPosition;\n#endif';
+// aLod: between which distances a thing appears (x,y) and goes (z,w). It dissolves dot by dot, and whatever takes over fills in exactly the dots it leaves.
+C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogW;flat varying vec2 vLod;\n#ifdef USE_INSTANCING\nattribute vec4 aLod;\n#endif\n#endif';
+C.fog_vertex='#ifdef USE_FOG\nvFogW=transpose(mat3(viewMatrix))*mvPosition.xyz+cameraPosition;vLod=vec2(1.,0.);\n#ifdef USE_INSTANCING\nif(aLod.z>0.){float ld=distance(instanceMatrix[3].xyz,cameraPosition);/* the newcomer is all there before the old one starts to go, so nothing is ever see-through */vLod=vec2(aLod.y>0.?clamp((ld-aLod.x)/(aLod.y-aLod.x)*2.,0.,1.):1.,clamp((ld-aLod.z)/(aLod.w-aLod.z)*2.-1.,0.,1.));}\n#endif\n#endif';
+C.clipping_planes_fragment+='\n#ifdef USE_FOG\nif(vLod.x<1.||vLod.y>0.){float ig=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));\n#ifdef USE_ALPHATEST\n/* foliage goes a sprig at a time, not in dots */{vec3 lc=floor(vFogW*2.6);ig=fract(sin(dot(lc,vec3(12.9898,78.233,37.719)))*43758.5453)*.9+ig*.1;}\n#endif\nif(ig>=vLod.x||ig<vLod.y)discard;}\n#endif\n';
 C.fog_pars_fragment=`#ifdef USE_FOG
-uniform vec3 fogColor;uniform float fogDensity;varying vec3 vFogW;uniform vec3 uSunDir;uniform vec3 uSunFog;uniform vec4 uFogH;
+uniform vec3 fogColor;uniform float fogDensity;varying vec3 vFogW;flat varying vec2 vLod;uniform vec3 uSunDir;uniform vec3 uSunFog;uniform vec4 uFogH;
 uniform sampler2D tShade,tNz,tLamp;uniform vec4 uShade,uShN,uCl,uLamp;uniform float uTimeF;
 // every lamp and torch in the place, in one picture: colour, and how high up the light hangs
 vec3 lampAt(vec3 w,float ny){if(uLamp.w<.01)return vec3(0.);vec2 uv=(w.xz-uLamp.xy)/uLamp.z+.5;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)return vec3(0.);vec4 l=texture2D(tLamp,uv);float s=dot(l.rgb,vec3(1.));if(s<.004)return vec3(0.);float h=l.a/s-w.y;float v=h<0.?1./(1.+h*h*.5):1./(1.+pow(max(h-3.,0.),2.)*.12);float nd=.62+.38*ny*clamp(h*.6,-1.,1.);return l.rgb*v*nd*uLamp.w*(.94+.09*sin(uTimeF*9.+w.x*.05+sin(uTimeF*5.3)*2.));}

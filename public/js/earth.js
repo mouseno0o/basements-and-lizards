@@ -80,5 +80,8 @@ export async function layLand(T,zone,tick){const res=T.res,H=T.H,cell=T.cell,X=i
   G.talus(T,{lim:.8,n:36,on:q=>near[q]<42&&rw[q]<.02&&H[q]>.3,more:pois.map(p=>[p.x,p.z,12,40])});
   // creeks and ponds
   const AV=Object.keys(P).filter(k=>P[k].kind!='region'&&P[k].kind!='lake').map(k=>[P[k].x,P[k].z,k=='valorhorn'?300:k=='cinder'?270:k=='frostmere'?P[k].r*1.4:/town|village/.test(P[k].kind)?P[k].r+14:P[k].r+10]);
-  const wt=zone.waters=G.waters(T,{rw,roads:ROADS,want:34,ponds:34,avoid:(x,z,m=0)=>{for(const [a,b,q] of AV)if(Math.abs(a-x)<q+m&&Math.abs(b-z)<q+m&&hyp(a-x,b-z)<q+m)return 40;for(const p of pois)if(Math.abs(p.x-x)<13+m&&Math.abs(p.z-z)<13+m)return 40;return 0}});bridges.push(...wt.bridges);for(const g of [wt.mesh()])(zone.brooks??=[]).push(g);
+  const wt=zone.waters=G.waters(T,{rw,roads:ROADS,want:34,ponds:34,avoid:(x,z,m=0)=>{for(const [a,b,q] of AV)if(Math.abs(a-x)<q+m&&Math.abs(b-z)<q+m&&hyp(a-x,b-z)<q+m)return 40;for(const p of pois)if(Math.abs(p.x-x)<13+m&&Math.abs(p.z-z)<13+m)return 40;return 0}});bridges.push(...wt.bridges);
+  // the hill each spring-fed river comes out of
+  for(const i of [1,4,5,6,7]){const [x0,z0]=RIVERS[i][0],l=hyp(RIVERS[i][1][0]-x0,RIVERS[i][1][1]-z0),ux=(x0-RIVERS[i][1][0])/l,uz=(z0-RIVERS[i][1][1])/l,x1=x0+ux*19,z1=z0+uz*19,I=v=>Math.round((v/WORLD+.5)*(res-1)),k=Math.ceil(30/WORLD*(res-1));
+    for(let j=I(z1)-k;j<=I(z1)+k;j++)for(let e=I(x1)-k;e<=I(x1)+k;e++){const q=j*res+e;if(q<0||q>=res*res||rw[q]>.01)continue;const x=(e/(res-1)-.5)*WORLD-x0,z=(j/(res-1)-.5)*WORLD-z0;if(wt.level(x+x0,z+z0)>0)continue;const b=x*ux+z*uz,a=Math.abs(x*uz-z*ux),n=noise(x*.13+i*9,z*.13)*1.6;const s=smooth(9.5,15,b+a*.35+n),h=(6.6+n)*(1-smooth(5,19,a+n))*(1-smooth(24,40,b));if(h>H[q])H[q]=lerp(H[q],h,s)}}
   return {rw,bridges,pois,flat,r,roadD,stampDisc}}

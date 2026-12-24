@@ -1,4 +1,5 @@
 // One list of everything worth walking to. The compass, the small map and the big map all read from here.
+import {mineRec,MINE} from './mines.js';
 import {G} from './core.js';
 import {PLACES as P} from './places.js';
 import {dist2} from './util.js';
@@ -16,6 +17,7 @@ export function points(){if(all)return all;const w=G.zones.world;if(!w||!w.pois)
   for(const p of w.pois){const q=POI[p.type]||['diamond',''],way=p.type=='way';all.push({id:p.id,k:p.id,x:p.x,z:p.z,n:p.n||q[1],kind:way?'way':'poi',type:p.type,layer:way?'way':'wild',icon:q[0],c:way?HUE.way:HUE.wild,seen:()=>!!(S().seen[p.id]||S().ways[p.id]),near:()=>p.type!='shadow',done:()=>false,go:()=>way&&!!S().ways[p.id],pri:way?5:7})}
   for(const m of w.sites||[])all.push({id:m.id,k:m.id,x:m.x,z:m.z,n:m.n,sub:m.sub,kind:'myst',layer:'myst',icon:m.icon||'what',c:HUE.myst,seen:()=>!!S().myst?.[m.id],near:()=>!m.quiet,done:()=>S().myst?.[m.id]==2,go:()=>false,pri:6,site:m});
   for(const d of w.deeds||[])all.push({id:d.id,k:d.id,x:d.x,z:d.z,n:d.n,sub:d.sub,kind:'deed',layer:'deed',icon:d.icon,c:HUE.deed,seen:()=>!!S().seen[d.id],near:()=>!d.quiet,done:()=>!!d.done?.(),go:()=>false,pri:6,deed:d});
+  for(const m of Object.values(MINE))all.push({id:m.id,k:m.id,x:m.x,z:m.z,n:m.n,sub:'Abandoned mine · level '+m.lv,lv:m.lv,kind:'mine',layer:'wild',icon:'pick',c:HUE.delve,seen:()=>!!mineRec().seen[m.id],near:()=>false,done:()=>false,go:()=>false,pri:6});
   return all}
 // what is close enough to feel. Things nobody has found yet come back too, marked new.
 export function around(x,z,r,out=[]){out.length=0;for(const p of points()){const d=dist2(p.x,p.z,x,z);if(d>r)continue;const s=p.seen();if(!s&&!(p.near()&&d<150))continue;out.push({p,d,s})}return out}

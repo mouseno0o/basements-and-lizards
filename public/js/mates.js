@@ -104,7 +104,7 @@ const IN={
   s(s,...m){mateOf(s)?.got([s,...m])},
   t(s,x){const m=mateOf(s);x=String(x??'').slice(0,160).trim();if(!m||!x)return;m.sT=(m.sT||[]).filter(t=>N.now-t<6);if(m.sT.length>6)return;m.sT.push(N.now);heard(m,x)},
   i(s,x,z){const m=mateOf(s);if(!m)return;m.pin=typeof x=='number'?[num(x,-3e3,3e3),num(z,-3e3,3e3)]:null;if(m.pin)emit('toast',m.name+' marked a place on the map');N.ui=1},
-  T(s,t){if(s===0&&typeof t=='number'&&G.zone&&G.mode!='title'){const k=G.sky;let d=((num(t,0,24)-k.time)%24+36)%24-12;if(Math.abs(d)>.04)k.time=(k.time+(Math.abs(d)>1.5?d:d*.25)+24)%24}},
+  T(s,t,q){if(s===0&&Number.isInteger(q)&&q>0&&q<2e8)N.mine=q;if(s===0&&typeof t=='number'&&G.zone&&G.mode!='title'){const k=G.sky;let d=((num(t,0,24)-k.time)%24+36)%24-12;if(Math.abs(d)>.04)k.time=(k.time+(Math.abs(d)>1.5?d:d*.25)+24)%24}},
   f(s,z,list){if(z!==G.zone.id||G.moving||!Array.isArray(list)||!mateOf(s)?.here)return;for(const r of list.slice(0,40))if(Array.isArray(r))row(s,r)},
   '?'(s,z,k){if(z!==G.zone.id||typeof k!='string')return;const u=find(k);if(u&&!u.net&&!u.dead)Net.send(['n',z,k,{i:u.id,l:u.lv,e:u.elite&&!u.def.elite?1:0,n:u.elite?u.name:0,b:u.boss?1:0,x:r2(u.pos.x),z:r2(u.pos.z),v:typeof u.o.v=='string'?u.o.v:0}],true,s)},
   n(s,z,k,o){if(z!==G.zone.id||G.moving||typeof k!='string'||k.length>70||!o||find(k)||G.foes.length>70)return;const x=num(o.x,-9e3,9e3),zz=num(o.z,-9e3,9e3);if(dist2(x,zz,G.hero.pos.x,G.hero.pos.z)>140)return;let u;try{if(o.b){if(!own(BOSSES,o.i)&&!/ogre$/.test(o.i)||o.i=='mirror')return;u=new Boss(o.i,x,zz,{yaw:0})}else{if(!own(Object(defOf(o.i)||{}),'hp'))return;u=new Unit(o.i,x,zz,{lv:Math.round(num(o.l,1,80,1)),elite:!!o.e,name:o.n?cleanName(o.n).slice(0,40):undefined,v:typeof o.v=='string'?o.v:undefined})}}catch(e){console.warn('foe',o.i,e.message);return}u.nk=k;u.guest=1;u.net=s+1;u.nT=N.now;u.nq={x,y:u.pos.y,z:zz,w:0,vx:0,vz:0,h:1,f:0,a:0,T:-1};tap(u.actor,u)},
@@ -154,7 +154,7 @@ export function stepNet(dt){N.now+=dt;N.hud?.(dt);if(!Net.role||!N.n)return;if(!
   if((N.tS-=dt)<0){const m=me(),k=m.join();if(k!=N.meK||(N.idle=(N.idle||0)+1)>5){N.meK=k;N.idle=0;Net.send(m,false)}N.tS=here?.075:.4}
   if(here&&!N.paused&&(N.tF-=dt)<0){N.tF=.1;N.k++;foes(N.k%4)}
   if((N.tO=(N.tO||0)-dt)<0){N.tO=.045;flush()}
-  if(Net.role=='host'&&(N.tT-=dt)<0){N.tT=4;Net.send(['T',r3(G.sky.time)])}}
+  if(Net.role=='host'&&(N.tT-=dt)<0){N.tT=4;Net.send(['T',r3(G.sky.time),G.s.mine?.seed|0])}}
 // a friend's boss gets its name across the top of our screen too
 function helpBoss(){if(G.boss){N.bb=null;return}const B=G.foes.filter(u=>u.boss&&u.guest&&!u.dead&&u.state=='fight'&&dist2(u.pos.x,u.pos.z,G.hero.pos.x,G.hero.pos.z)<60),k=B.map(b=>b.uid).join();if(k==(N.bb||''))return;N.bb=k;G.ui.bossBar(B.length?B:null)}
 // somebody lying on the ground
@@ -168,7 +168,7 @@ export function speak(x){x=String(x||'').slice(0,160).trim();if(!x||!N.n)return;
 // ---- coming and going -------------------------------------------------------------------------------------------------------
 function start(){wire();if(N.seed==null){N.seed=7;if(!(G.combat>0)&&G.zone?.spawns)for(const sp of G.zone.spawns)if(sp.on&&sp.units&&!sp.units.some(u=>u.state=='fight'))dropGroup(sp)}}
 function drop(s,why){const m=N.L.get(s);if(!m)return;for(const u of G.foes.slice())if(u.net==s+1)u.nT=-99;m.remove();N.L.delete(s);N.n=N.L.size;if(!N.n)over();N.ui=1;emit('toast',m.name+(why||' left'));emit('party')}
-function over(){N.here=false;N.out.length=0;N.cur=null;N.seed=null;N.asked.clear();N.gone.clear();N.hello=N.meK=N.pinK=null}
+function over(){N.here=false;N.out.length=0;N.cur=null;N.seed=null;N.asked.clear();N.gone.clear();N.hello=N.meK=N.pinK=null;N.mine=0}
 export function quitNet(){if(Net.role){import('./net.js').then(m=>m.leave())}}
 Net.on.msg=m=>{const [s,k,...a]=m;if(!G.s||!G.hero||typeof s!='number'||s==Net.slot||s<0||s>3||!own(IN,k))return;if(k!='L'&&!N.L.has(s))return;try{IN[k](s,...a)}catch(e){console.warn('net',k,e.message)}};
 Net.on.join=()=>{if(G.s)Net.send(['L',myLook()]);N.ui=1};

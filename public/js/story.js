@@ -1,4 +1,5 @@
 // Runs quests, contracts, boss fights and conversations.
+import {stepEpic,sway} from './epic.js';
 import {LORE} from './lore.js';
 import {COATS} from './creatures.js';
 import {THREE,V3,clamp,lerp,R,rng,dist2,emit,on} from './util.js';
@@ -116,9 +117,9 @@ export const Story={busy:false,
    if(id=='archangel'&&!again)G.zone.wasIn=1;G.arena=A;G.boss=B;this.ring(A);for(const b of B)b.begin();G.hero.lock=B[0];Audio.setMood(theme(id),again);G.ui.bossBar(B);G.combat=3;save(true)},
  ring(A){this.unring();const g=new THREE.CylinderGeometry(A.r+1.2,A.r+1.2,2.6,72,1,true);const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{c:{value:new THREE.Color(A.c)},t:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform vec3 c;uniform float t;void main(){float a=pow(1.-v.y,2.2)*(.35+.2*sin(v.x*120.+t*2.)*sin(v.x*37.-t));gl_FragColor=vec4(c*a*1.6,a);}'});m.onBeforeCompile=()=>{};const q=this.rm=new THREE.Mesh(g,m);q.position.set(A.x,G.zone.ground(A.x,A.z)+1.1,A.z);q.frustumCulled=false;if(!A.trail&&G.zone.realm!='dungeon')G.scene.add(q);this.rA=A},
  unring(){if(this.rm){this.rm.removeFromParent();this.rm.geometry.dispose();this.rm=null}},
- stepBoss(dt){const B=G.boss,A=G.arena,h=G.hero;if(!B)return;if(this.rm){this.rm.material.uniforms.t.value+=dt;if(A&&A.r!=A.r0)this.rm.scale.set(A.r/A.r0,1,A.r/A.r0)}if(A?.shrink&&A.r>A.shrink){A.r=Math.max(A.shrink,A.r-dt*.075);G.setHole&&G.setHole(A.r+10)}
-   if(!h.dead&&B.every(b=>b.dead||b.gone)){G.boss=null;this.winBoss(B)}},
- async winBoss(B){this.busy=true;G.moodLock=1;const o=G.bossO,id=o.ids[0],key=/ogre$/.test(id)?'ogres':id;G.slow=.25;G.slowT=1.1;G.arenaLast=G.arena;G.bossLast=B[0];G.hero.god=1;for(const f of G.foes.slice())if(!f.boss&&!f.dead)f.die({});G.shots.forEach(s=>s.dead=1);for(const a of G.areas)a.life=0;await new Promise(r=>setTimeout(r,G.test?0:1700));G.arena=null;this.unring();G.ui.bossBar(null);G.combat=0;G.hero.lock=null;const D=BOSSES[key];
+ stepBoss(dt){stepEpic(dt);const B=G.boss,A=G.arena,h=G.hero;if(!B)return;if(this.rm){this.rm.material.uniforms.t.value+=dt;if(A&&A.r!=A.r0)this.rm.scale.set(A.r/A.r0,1,A.r/A.r0)}if(A?.shrink&&A.r>A.shrink){A.r=Math.max(A.shrink,A.r-dt*.075);G.setHole&&G.setHole(A.r+10)}
+   if(!h.dead&&B.every(b=>b.dead||b.gone)){G.boss=null;const u=B.filter(b=>!b.gone).sort((a,b)=>(a.dieT||0)-(b.dieT||0))[0];if(u)sway(u);this.winBoss(B)}},
+ async winBoss(B){this.busy=true;G.moodLock=1;const o=G.bossO,id=o.ids[0],key=/ogre$/.test(id)?'ogres':id;G.slow=.25;G.slowT=1.1;G.arenaLast=G.arena;G.bossLast=B[0];G.hero.god=1;for(const f of G.foes.slice())if(!f.boss&&!f.dead)f.die({});G.shots.forEach(s=>s.dead=1);for(const a of G.areas)a.life=0;await new Promise(r=>setTimeout(r,G.test?0:1050));G.arena=null;this.unring();G.ui.bossBar(null);G.combat=0;G.hero.lock=null;const D=BOSSES[key];
    await S.bossOutro(key,B,D.win||R.pick(WINLINES));G.hero.god=0;for(const b of B)b.remove();for(const [i,q] of D.loot||[])if(!(q==1&&have(i)))give(i,q,true);emit('chest','Spoils of '+D.n,(D.loot||[]).map(([i,q])=>({id:i,q})),'boss');give('coins',30+D.lv*8);G.s.done['b_'+key]=1;if(o.end)o.end();G.hero.heal(1e4,1);for(const a of G.allies){if(a.down)a.rise();a.heal(1e4)}G.moodLock=0;G.retry=null;if(o.cb.ok)await o.cb.ok();this.busy=false;emit('bosswin',key);save(true);emit('refresh')},
  loseLine(){const B=G.boss;if(B){const D=BOSSES[/ogre$/.test(B[0].id)?'ogres':B[0].id];return D.lose||R.pick(LOSELINES)}return R.pick(LOSELINES)},
  // after dying to a boss: fight again from the start, or walk away

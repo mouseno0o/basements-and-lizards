@@ -5,6 +5,7 @@ import {KIND,faunaMats} from './fauna.js';
 import {G,SET} from './core.js';
 import {Audio} from './audio.js';
 import {unseen} from './people.js';
+import {boats} from './boats.js';
 import {PLACES as P} from './places.js';
 const PI=Math.PI,S=Math.sin,Q=Math.cos,MAX=40;
 const pools={};let list=[],tick=0,root=null,zoneOf=null;const mt=new THREE.Matrix4(),X=V3(),Y=V3(),Z=V3(),nn=V3();
@@ -50,7 +51,7 @@ class Critter{
     else{const flee=d<shy+(w.r<9?1:3);if(flee&&this.st!='run'){this.st='run';this.sfx('quack',.6);this.t=2}if(this.st=='run'){want=this.d.v;ty=Math.atan2(p.x-h.x,p.z-h.z);if(!flee&&this.t<0){this.st='sit';this.t=1}}else{if(this.t<=0){this.st=this.st=='sit'?'go':'sit';this.t=this.st=='go'?R.range(2,6):R.range(2,5);this.yaw2=this.yaw+R.range(-1.3,1.3);this.dab=R()<.55&&!w.sleep;if(R()<.14&&d<34)this.sfx('quack',.4)}if(this.st=='go'){want=.5;ty=this.yaw2}}
       // stay inside the wet part
       const e=dist2(p.x,p.z,w.x,w.z);if(e>w.r){const b=Math.atan2(w.x-p.x,w.z-p.z);ty=this.st=='run'?b+(angDiff(b,ty)>0?.9:-.9):b;this.yaw2=b;want=Math.max(want,.5)}if(this.mate&&this.st!='run'){const m=this.mate,q=dist2(p.x,p.z,m.p.x,m.p.z);if(q>2.6){ty=Math.atan2(m.p.x-p.x,m.p.z-p.z);want=.75}}}
-    this.yaw=angDamp(this.yaw,ty,this.mum?5:2.4,dt);this.v=damp(this.v,want,2.6,dt);const x=p.x+S(this.yaw)*this.v*dt,z=p.z+Q(this.yaw)*this.v*dt,lv=zoneW().sea(x,z);if(ground(x,z)<lv-.12&&(w.sea||lv>0)){p.x=x;p.z=z}else{this.yaw2=Math.atan2(w.x-p.x,w.z-p.z);this.yaw=angDamp(this.yaw,this.yaw2,6,dt);this.v*=.5}
+    this.yaw=angDamp(this.yaw,ty,this.mum?5:2.4,dt);this.v=damp(this.v,want,2.6,dt);for(const b of boats()){const bx=p.x-b.x,bz=p.z-b.z,l=b.info.l+.6;if(bx*bx+bz*bz>l*l+9)continue;const c=clamp(bx*S(b.yaw)+bz*Q(b.yaw),-l,l),ex=bx-S(b.yaw)*c,ez=bz-Q(b.yaw)*c,m=Math.hypot(ex,ez)||.01,r=b.info.o.W/2+.45;if(m<r){p.x+=ex/m*(r-m);p.z+=ez/m*(r-m);if(!this.mum){this.st='run';this.t=2;ty=Math.atan2(ex,ez)}}}const x=p.x+S(this.yaw)*this.v*dt,z=p.z+Q(this.yaw)*this.v*dt,lv=zoneW().sea(x,z);if(ground(x,z)<lv-.12&&(w.sea||lv>0)){p.x=x;p.z=z}else{this.yaw2=Math.atan2(w.x-p.x,w.z-p.z);this.yaw=angDamp(this.yaw,this.yaw2,6,dt);this.v*=.5}
     const y=(w.sea?0:w.y)+S(G.time*1.6+this.home[0]*3)*.012;p.y=y-.055*this.sz;this.ph+=dt*(4+this.v*7);this.gait=damp(this.gait,this.v>.1?.7:.1,5,dt);const db=this.st=='sit'&&this.dab&&this.t>.6&&this.t<3.4&&!this.mum;this.pitch=damp(this.pitch,db?1.05:0,4,dt);this.head=damp(this.head,db?.9:S(G.time*.8+this.home[0])*.12,5,dt);this.roll=S(G.time*1.3+this.home[1])*.03;this.up.set(0,1,0);
     if(this.v>.35&&(this.rk=(this.rk||0)-dt)<0&&d<30){this.rk=.34;ring(p.x-S(this.yaw)*.16,y,p.z-Q(this.yaw)*.16,this.mum?.25:.5)}}
   put(){const L=pools[this.k];if(!L)pool(this.k);const {q,a}=pools[this.k],i=q.count;if(i>=MAX)return;const p=this.p;let s=this.sz*this.in;if(this.wall){/* nose to the sky, belly to the bark */Y.set(S(this.a),0,Q(this.a));Z.set(0,this.down?-1:1,0);X.crossVectors(Y,Z)}

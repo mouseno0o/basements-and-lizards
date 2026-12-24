@@ -221,3 +221,12 @@ body:has(#panel:not([hidden])) #tip,body.talk #tip{visibility:hidden}
 #grip.lo circle.v{stroke:#ff5a48;animation:gripb .4s infinite alternate}
 @keyframes gripb{to{opacity:.45}}
 @media (prefers-reduced-motion:reduce){#grip.lo circle.v{animation:none}}
+/* flow: hits in a row, the string so far and the finisher it opens */
+#flow{position:absolute;right:calc(30px + var(--sr,0px));bottom:21%;text-align:right;text-shadow:0 2px 6px #000,0 0 2px #000;pointer-events:none}#flow b{font-size:46px;line-height:1;color:#fff2d0}#flow span{font-size:20px;margin-left:8px;color:#e8d8b0}#flow .r2{color:#ffd070}#flow .r3{color:#ffa040}#flow .r4,#flow .r5{color:#ff6a40}#flow p{margin:6px 0 0;font-size:22px;color:#ffe6a8;display:flex;gap:5px;align-items:center;justify-content:flex-end}#flow small{font-size:16px;color:#c9d2cc}#flow.pop p{animation:flowpop .35s ease-out}
+@keyframes flowpop{0%{transform:scale(1.5);opacity:.2}100%{transform:none;opacity:1}}@media (prefers-reduced-motion:reduce){#flow.pop p{animation:none}}
+#flow i,.seq i{display:inline-block;width:13px;height:13px;transform:rotate(45deg);background:#dfe8e2;border:2px solid #0a120f}#flow i.H,.seq i.H{width:18px;height:18px;background:#ff8a3a;margin:0 3px}.seq{display:inline-flex;gap:6px;align-items:center;min-width:112px}.seq em{font-style:normal;font-size:15px;color:#ffe08a}
+.cmb{list-style:none;padding:0;margin:0 0 12px}.cmb li{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;min-height:40px;border-bottom:1px solid var(--line)}.cmb b{min-width:9em}.floaters .parry{font-size:30px;color:#fff3c0}
+body.talk #flow,body.cine #flow{display:none}@media (max-width:760px),(max-height:520px){#flow b{font-size:32px}}.touch #flow{right:auto;bottom:auto;left:calc(26px + var(--sl));top:36%;text-align:left}.touch #flow p{justify-content:flex-start}
+
+/* ice at the edge of sight */
+#rime{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:0;background:radial-gradient(ellipse at 50% 50%,transparent 42%,rgba(190,222,240,.28) 68%,rgba(226,242,252,.86) 100%);-webkit-mask-image:radial-gradient(ellipse at 50% 50%,transparent 38%,#000 82%);mask-image:radial-gradient(ellipse at 50% 50%,transparent 38%,#000 82%)}

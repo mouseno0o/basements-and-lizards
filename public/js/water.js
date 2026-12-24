@@ -9,13 +9,13 @@ Object.assign(U,{uAmbL:{value:new THREE.Color('#567')},uSunL:{value:new THREE.Co
 
 // ---- pictures the water is made from -----------------------------------------------------------------------------
 const rgba=(d,n,wrap=1)=>{const t=new THREE.DataTexture(d,n,n,THREE.RGBAFormat);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;if(wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.needsUpdate=true;return t};
-let WV,SM=1;
+let WV,SM=1,WH=null;
 // a square of wind-blown water that joins up with itself: slope in r and g, height in b
 function waveTex(){if(WV)return WV;const n=256,r=rng(911),h=new Float32Array(n*n),C=[];for(let i=0;i<n;i++)C.push(Math.cos(i/n*TAU));
   for(let k=0;k<54;k++){const m=2+Math.pow(r(),1.7)*24,a=(r()+r()+r()-1.5)*1.25,kx=Math.round(Math.cos(a)*m),ky=Math.round(Math.sin(a)*m),l=hyp(kx,ky);if(l<1.5)continue;const A=Math.pow(l,-1.12),ph=r()*n|0;for(let j=0;j<n;j++)for(let i=0;i<n;i++)h[j*n+i]+=A*C[((kx*i+ky*j+ph)%n+n)%n]}
   let lo=1e9,hi=-1e9;for(const v of h){lo=Math.min(lo,v);hi=Math.max(hi,v)}for(let i=0;i<n*n;i++)h[i]=Math.pow((h[i]-lo)/(hi-lo),1.45); // rounded troughs, narrower crests
   const d=new Uint8Array(n*n*4),g=new Float32Array(n*n*2);let s=0;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=j*n+i,x=(h[j*n+(i+1)%n]-h[j*n+(i+n-1)%n])*n/2,y=(h[(j+1)%n*n+i]-h[(j+n-1)%n*n+i])*n/2;g[q*2]=x;g[q*2+1]=y;s=Math.max(s,Math.abs(x),Math.abs(y))}
-  SM=s;for(let q=0;q<n*n;q++){d[q*4]=(g[q*2]/s*.5+.5)*255;d[q*4+1]=(g[q*2+1]/s*.5+.5)*255;d[q*4+2]=h[q]*255;d[q*4+3]=255}return WV=rgba(d,n)}
+  SM=s;WH=h;for(let q=0;q<n*n;q++){d[q*4]=(g[q*2]/s*.5+.5)*255;d[q*4+1]=(g[q*2+1]/s*.5+.5)*255;d[q*4+2]=h[q]*255;d[q*4+3]=255}return WV=rgba(d,n)}
 let FO;
 // foam: r a net of bubbles, g fine froth, b smudges, a broad patches
 function foamTex(){if(FO)return FO;const n=256,d=new Uint8Array(n*n*4);const web=(m,seed)=>{const r=rng(seed),P=Array.from({length:m*m},()=>[r(),r()]),o=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=i/n*m,y=j/n*m,a=x|0,b=y|0;let f=9,g=9;for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){const p=P[(b+v+m)%m*m+(a+u+m)%m],e=hyp(a+u+p[0]-x,b+v+p[1]-y);if(e<f){g=f;f=e}else if(e<g)g=e}o[j*n+i]=g-f}return o};
@@ -49,6 +49,9 @@ export function pond(o,rim){const p=[o.x,o.y,o.z],f=[0,0,0,0],d=[0,0,0],ix=[],N=
 const WAVE=()=>`uniform sampler2D tWv;const float WS=${SM.toFixed(3)};
 vec3 wl(vec2 p,float L,float a,vec2 v,float l){float c=cos(a),s=sin(a);vec2 q=(vec2(c*p.x+s*p.y,c*p.y-s*p.x)-v*uTime)/L;vec4 t=WT(tWv,q,l);vec2 g=(t.xy*2.-1.)*WS/L;return vec3(c*g.x-s*g.y,s*g.x+c*g.y,t.z-.4);}
 vec3 swell(vec2 p,float dep,float r){float ice=1.-smoothstep(uIce.z*.8,uIce.z,length(p-uIce.xy))*1.;ice=1.-ice*uIce.w;float op=smoothstep(1.5,15.,dep),k=(1.+.7*(uWind-.55))*ice;float A=(.07+.75*op)*k*smoothstep(.0,1.6,dep),B=(.045+.3*op)*k*smoothstep(.0,1.,dep);return wl(p,49.,.35,vec2(2.5,0.),log2(max(1.,r*.31)))*A+wl(p+17.,19.,1.75,vec2(1.6,.2),log2(max(1.,r*.8)))*B;}`;
+// the same swell worked out here, for whatever floats on it
+const wh=(px,pz,L,a,vx,vy,t)=>{const c=Math.cos(a),s=Math.sin(a),n=256;let u=((c*px+s*pz-vx*t)/L*n-.5)%n,v=((c*pz-s*px-vy*t)/L*n-.5)%n;if(u<0)u+=n;if(v<0)v+=n;const i=u|0,j=v|0,f=u-i,g=v-j,i1=(i+1)%n,j1=(j+1)%n;return lerp(lerp(WH[j%n*n+i%n],WH[j%n*n+i1],f),lerp(WH[j1*n+i%n],WH[j1*n+i1],f),g)-.4};
+export function swellAt(x,z,dep,D=0){if(!WH||dep<=0)return 0;const t=U.uTime.value,op=smooth(1.5,15,dep),k=1+.7*(U.uWind.value-.55);return (wh(x,z,49,.35,2.5,0,t)*(.07+.75*op)*k*smooth(0,1.6,dep)+wh(x+17,z+17,19,1.75,1.6,.2,t)*(.045+.3*op)*k*smooth(0,1,dep))*(1-smooth(150,420,D))}
 export function makeWater(T,opt={}){waveTex();const geo=opt.geo,sea=!geo;const u={...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),tH:{value:T.tH},tC:{value:T.tC},uSize:{value:new THREE.Vector2(T.size,T.res)},tWv:{value:waveTex()},tFo:{value:foamTex()},tFl:{value:sea?T.flow??=flowTex(T.size):null},uIce:{value:new THREE.Vector4(9e9,0,1,0)},uHole:{value:new THREE.Vector3(0,0,-1)}};
   const m=new THREE.ShaderMaterial({side:geo?THREE.DoubleSide:THREE.FrontSide,transparent:true,depthWrite:true,fog:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneMinusSrcAlphaFactor,uniforms:u,
     vertexShader:`${HEIGHT_GLSL}\nuniform float uTime,uWind;uniform vec4 uIce;\n#define WT(t,q,l) textureLod(t,q,l)\n${WAVE()}\nvarying vec3 vP,vFogW;varying float vH;${geo?'attribute vec4 aF;attribute vec3 aD;varying vec4 vF;varying vec3 vD;':''}

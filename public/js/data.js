@@ -15,6 +15,15 @@ Longsword|sword|1d8|Slashing|S|15|2|speed:-1,C:1|A knight’s first real blade.
 Lance|spear|1d8|Piercing|S|20|2|reach:1|Two metres of bad news.
 Claymore|great|1d10|Slashing|S|25|3|speed:-1|Can parry almost anything.
 Elven Longlance|spear|1d10|Slashing|S|17|2|speed:-1,ally:1,elven:1|Grants every ally near you confidence.
+Miner’s Pickaxe|axe|1d4|Piercing|S|3|1|pick:1,speed:-1|Somebody carved their initials in the handle. Then crossed them out. Breaks copper, coal and iron.
+Iron Pickaxe|axe|1d6|Piercing|S|14|1|pick:2,speed:-1|Bites silver, gold and obsidian. Forged for miners.
+Obsidian Pickaxe|axe|1d8|Piercing|S|34|3|pick:3|Black, sharp and brittle-looking. It is not brittle. Cuts mithral. Forged for miners.
+Mithral Pickaxe|axe|1d10|Piercing|S|90|4|pick:4,speed:1|Light enough to forget you are working. Cuts starmetal. Forged for miners.
+Starmetal Pickaxe|axe|1d12|Piercing|S|180|5|pick:5,speed:1,add:Radiant|It hums when there is something in the wall. Forged for miners.
+Copper Cleaver|axe|1d6|Slashing|S|8|1|speed:1|Bright as a new coin. Forged from mined ore.
+Silver Longsword|sword|1d10|Slashing|S|42|4|undead:1|The dead remember silver. Forged from mined ore.
+Gilded Maul|hammer|1d10|Bludgeoning|S|58|4|gold:20,C:1|Vulgar. Effective. Forged from mined ore.
+Starfall|great|1d12|Slashing|S|190|5|add:Radiant,crit:8,S:1|It was a falling star. Now it is somebody else’s problem. Forged from mined ore.
 Hatchet|axe|1d4|Slashing|D|12|1|speed:1,stealth:1|Light, quick, honest.
 Poleaxe|spear|1d10|Piercing|S|24|3|speed:-1,I:1|The three-metre argument.
 Double-Headed Harvester|axe|1d8|Slashing|S|13|2||Wheat or wolves, it does not mind.
@@ -153,6 +162,9 @@ Lightning Tooth Scale Armour|boss|17|65|storm|imm:Lightning,imm2:Thunder,speed:2
 Archangel Regalia Unit|boss|17|85|angel|imm:Necrotic,imm2:Psychic,regen:2|Might, resilience, honesty.
 Valorhorn Scale Armor|boss|18|95|valor|novuln:1,S:1,D:1|The Apex Dragon, worn.
 Hatchling Mail|medium|17|120|dragon|hp:40,res:Flame|Shed scales from the oldest nest. Warm on the inside.
+Silverguard Mail|heavy|15|46|silver|res:Necrotic,hp:12|Cold, clean, and hated by anything that crawled out of a grave. Forged from mined ore.
+Gilded Aegis|xheavy|16|78|gilded|gold:25,C:1|You will be overcharged everywhere, and you will deserve it. Forged from mined ore.
+Starmetal Plate|xheavy|18|210|starmetal|hp:35,S:1,C:1,res:Force|There are perhaps three people alive who own enough of it. Forged from mined ore.
 Quarryman’s Harness|heavy|16|46|bane|S:1,hp:15|Rated for falling rocks. Goblins count as falling rocks. Sold in Deepstep.
 Road Captain’s Coat|medium|15|42|cold|res:Frost,hp:20|Issued to keep a road open. Nobody ever asked for it back. Sold in Last Chimney.
 `,p=>({id:slug(p[0]),n:p[0],w:p[1],ac:+p[2],price:+p[3],look:p[4],fx:eff(p[5]),d:p[6],type:'armour'}));
@@ -225,6 +237,17 @@ export const MATS=row(`
 Leather Scraps|1|#8a5a34
 Metal Scraps|2|#8a8f98
 Bolt|2|#b8bcc4
+Coal|1|#4a4850
+Copper Ore|1|#d08048
+Iron Ore|2|#b07860
+Silver Ore|5|#dfe6f0
+Gold Ore|9|#f2bd3c
+Mithral Ore|24|#a8f4ff
+Starmetal Ore|50|#c090ff
+Copper Ingot|3|#d08850
+Silver Ingot|12|#e4eaf4
+Gold Ingot|21|#ffd050
+Starmetal Ingot|120|#c8a0ff
 Arrow|1|#c8b088
 Iron Ingot|4|#a8adb8
 Overworked Iron|6|#5a6070
@@ -309,6 +332,24 @@ Ruin|1|60|Frefant Metal:1,Overworked Obsidian Bolt:2,Dragon Scale:2
 Hand of Ragnarok|1|40|Magma Shapure:3,Incendius Wing-Leather:1
 The Stardust Shard|1|80|Mithral Iron:1,Rune Shard:4,Frefant Metal:1
 Iron Ingot|1|4|Metal Scraps:2
+Iron Ingot|1|1|Iron Ore:2,Coal:1
+Copper Ingot|1|1|Copper Ore:2,Coal:1
+Silver Ingot|1|3|Silver Ore:2,Coal:1
+Gold Ingot|1|5|Gold Ore:2,Coal:1
+Mithral Iron|1|10|Mithral Ore:2,Coal:2
+Starmetal Ingot|1|20|Starmetal Ore:2,Coal:3
+Iron Pickaxe|1|5|Iron Ingot:3,Twig:1
+Obsidian Pickaxe|1|14|Jagged Obsidian:3,Iron Ingot:2,Leather Scraps:1
+Mithral Pickaxe|1|35|Mithral Iron:2,Gold Ingot:1
+Starmetal Pickaxe|1|80|Starmetal Ingot:1,Mithral Iron:1
+Copper Cleaver|1|4|Copper Ingot:2,Leather Scraps:1
+Silver Longsword|1|20|Silver Ingot:3,Leather Scraps:1
+Gilded Maul|1|28|Gold Ingot:3,Iron Ingot:2
+Starfall|1|90|Starmetal Ingot:2,Gold Ingot:1
+Copper Plates|1|5|Copper Ingot:4,Leather Scraps:1
+Silverguard Mail|1|24|Silver Ingot:4,Leather Scraps:2
+Gilded Aegis|1|36|Gold Ingot:4,Iron Plate:2
+Starmetal Plate|1|120|Starmetal Ingot:3,Mithral Iron:2
 Overworked Iron|1|2|Iron Ingot:1
 Iron Plate|1|4|Iron Ingot:1
 Bolt|2|2|Iron Ingot:1
@@ -410,6 +451,13 @@ export const RACES={human:{n:'Human',r:'1–10',d:'Nothing special, my friend. A
 export const raceOf=r=>r<=10?'human':r<=13?'dwarven':r<=16?'elven':r<=18?'demon':'angel';
 // ---- monsters: health and dice are the book's; 'kit' is the real-time move set ----------------------
 export const MOBS={
+ wolf:{n:'Wolf',hp:15,xp:8,sp:6.4,at:[['bite','1d6','Piercing'],['wpounce','1d8','Piercing']],drop:[['leather_scraps',.8],['tooth',.6]],lore:'One is a warning. Five is a decision they already made.'},
+ arcwolf:{n:'Snow Wolf',hp:20,xp:13,sp:6.6,at:[['bite','1d6+1','Piercing'],['wpounce','1d8+1','Piercing']],res:['Frost'],vul:['Flame'],drop:[['leather_scraps',.9],['tooth',.6]],lore:'You will see the eyes first. Then you will see the other eyes.'},
+ jackal:{n:'Dune Jackal',hp:10,xp:7,sp:6.4,at:[['bite','1d4+1','Piercing']],drop:[['leather_scraps',.6],['tooth',.5]],lore:'Laughs at its own jokes. Nobody else is left to.'},
+ bear:{n:'Brown Bear',hp:44,xp:30,sp:5,at:[['bite','1d8+2','Piercing'],['smash','1d10+2','Slashing'],['charge','1d8+2','Bludgeoning']],poise:4,big:1,drop:[['leather_scraps',1],['roast_leg',.8],['tooth',.8]],lore:'It was here first. It has been very patient about it.'},
+ polar:{n:'White Bear',hp:54,xp:40,sp:5.2,at:[['bite','1d10+2','Piercing'],['smash','1d12+2','Slashing'],['charge','1d10+2','Bludgeoning']],res:['Frost'],vul:['Flame'],poise:5,big:1,drop:[['leather_scraps',1],['roast_leg',.8],['tooth',.8]],lore:'If you can see its nose, that is all you were ever going to see.'},
+ boar:{n:'Wild Boar',hp:20,xp:11,sp:5.4,at:[['bite','1d6','Piercing'],['charge','1d8','Piercing']],poise:2,drop:[['roast_leg',.9],['tusk',.25],['leather_scraps',.5]],lore:'All shoulder, no brakes.'},
+ bison:{n:'Bison',hp:40,xp:22,sp:5,at:[['charge','1d10+2','Bludgeoning'],['smash','1d8+2','Bludgeoning']],poise:5,big:1,drop:[['roast_leg',1],['leather_scraps',1]],lore:'You did not need to hit it. You both know that.'},
  goblin:{n:'Goblin',hp:20,xp:9,sp:4.4,at:[['slash','1d4+1','Slashing']],fam:'small',drop:[['metal_scraps',.35],['leather_scraps',.3],['apple',.15],['tooth',.25]],lore:'Growls to look bigger. It works a little.'},
  spider:{n:'Giant Spider',hp:15,xp:9,sp:5.2,at:[['bite','1d4+1','Piercing','poison'],['web','1d4','Necrotic']],res:['Poison'],vul:['Bludgeoning'],drop:[['silk',.7],['spider_eye',.4]],lore:'Like a pinch with fatal side effects.'},
  ogre:{n:'Ogre',hp:32,xp:18,sp:3.1,at:[['smash','1d10+3','Bludgeoning'],['swing','1d8+3','Bludgeoning']],drop:[['bonez',.5],['tooth',.5],['iron_ingot',.3],['leather_scraps',.5]],poise:3,lore:'Scary. It hits you with such force.'},
@@ -467,5 +515,5 @@ export const LOSELINES=['I’m not done yet. I just need one more opening.','You
 // guild ranks F to S with the renown needed
 export const RANKS=[['F',0],['E',60],['D',140],['C',320],['B',620],['A',1100],['S',2000]];
 // things that come from one place only, and never out of an ordinary chest
-export const ONLY=new Set(Object.values(ITEMS).filter(i=>/Sold in |Made in Deepstep|Chimney splits/.test(i.d||'')).map(i=>i.id).concat(['reedcutter','the_foreman','cold_moon','splinter','hatchling_mail','noon_blade','key_of_nowhere','whalesong_boots','pip_of_the_first_tree','crown_that_waits','lantern_of_everybody','map_with_no_edges']));
+export const ONLY=new Set(Object.values(ITEMS).filter(i=>/Sold in |Made in Deepstep|Chimney splits|Forged f|Breaks copper/.test(i.d||'')).map(i=>i.id).concat(['reedcutter','the_foreman','cold_moon','splinter','hatchling_mail','noon_blade','key_of_nowhere','whalesong_boots','pip_of_the_first_tree','crown_that_waits','lantern_of_everybody','map_with_no_edges']));
 export {slug};

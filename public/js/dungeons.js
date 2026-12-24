@@ -12,6 +12,7 @@ import {uSurf} from './surf.js';
 import {Audio} from './audio.js';
 import {furnishRoom,SETS,DELVES} from './delve.js';
 import {LORE} from './lore.js';
+import {MINE,seams} from './mines.js';
 import {REALMS} from './sky.js';
 const PI=Math.PI,N=72,T=4;
 export const DUN={
@@ -76,7 +77,7 @@ function layout(seed,n,big,mini){for(let tr=0;tr<400;tr++){const r=rng(seed+tr*7
    let side=0;for(const m of main.slice(1)){for(let k=0;k<5&&side<(mini?2:n-2);k++){const q=addRoom(m,r.int(0,3),r.int(3,5),r.int(3,5),side%3==0?'treasure':side%3==1&&!mini?'seal':'fight',r.range(4.6,6));if(q){side++;break}}}
    if(mini){if(!side)continue;return {g,hg,rooms,main,boss:null,seals:[],r}}
    let seals=rooms.filter(m=>m.kind=='seal');for(const m of rooms)if(seals.length<3&&m.kind=='fight'){m.kind='seal';seals.push(m)}if(seals.length<3||!rooms.some(m=>m.kind=='treasure'))continue;return {g,hg,rooms,main,boss,seals:seals.slice(0,3),r}}throw Error('no layout '+seed)}
-export function buildDungeon(id){const D=DUN[id],P=PLACES[id];const L=layout(1000+[...id].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)&0xffff,D.n,id=='d_water'?13:11,D.mini);const z=new Zone(id,P.n);z.lv=P.lv;z.realm='dungeon';z.dun=D;z.L=L;z.dark=1;const {g,hg,rooms,boss,seals,r}=L;const W=(i)=>(i-N/2)*T,IX=x=>Math.floor(x/T+N/2);const solid=(i,j)=>i<0||j<0||i>=N||j>=N||!g[j*N+i];z.solidAt=(x,q)=>solid(IX(x),IX(q));z.ceil=(x,q)=>{const i=IX(x),j=IX(q);return solid(i,j)?4:hg[j*N+i]};
+export function buildDungeon(id){const D=DUN[id],P=PLACES[id]||MINE[id];const L=layout(MINE[id]?MINE[id].seed%65521:1000+[...id].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)&0xffff,D.n,id=='d_water'?13:11,D.mini);const z=new Zone(id,P.n);z.lv=P.lv;z.realm='dungeon';z.dun=D;z.L=L;z.dark=1;const {g,hg,rooms,boss,seals,r}=L;const W=(i)=>(i-N/2)*T,IX=x=>Math.floor(x/T+N/2);const solid=(i,j)=>i<0||j<0||i>=N||j>=N||!g[j*N+i];z.solidAt=(x,q)=>solid(IX(x),IX(q));z.ceil=(x,q)=>{const i=IX(x),j=IX(q);return solid(i,j)?4:hg[j*N+i]};
   // every room gets a name and a reason
   {const Q=SETS[id],pick=k=>{const l=Q[k]||Q.any;const c=(Q._u??={})[k]??={i:0};return l[c.i++%l.length]};Q._u={};for(let i=Q.any.length-1;i>0;i--){const j=r.int(0,i);[Q.any[i],Q.any[j]]=[Q.any[j],Q.any[i]]}for(const m of rooms){if(m.kind=='boss')continue;m.def=pick(m.kind=='start'||m.kind=='champ'||m.kind=='treasure'?m.kind:'any')}}
   const rm=new Int16Array(N*N).fill(-1);for(const m of rooms)for(let j=m.y;j<m.y+m.h;j++)for(let i=m.x;i<m.x+m.w;i++)rm[j*N+i]=m.i;const tint=(i,j)=>{const k=rm[j*N+i];return k>=0&&rooms[k].def?.t||null};
@@ -92,6 +93,7 @@ export function buildDungeon(id){const D=DUN[id],P=PLACES[id];const L=layout(100
   const wallSpots=(m,step=2)=>{const S=[];for(let i=m.x;i<m.x+m.w;i++){if(solid(i,m.y-1))S.push([W(i)+T/2,W(m.y)+.12,0]);if(solid(i,m.y+m.h))S.push([W(i)+T/2,W(m.y+m.h)-.12,PI])}for(let j=m.y;j<m.y+m.h;j++){if(solid(m.x-1,j))S.push([W(m.x)+.12,W(j)+T/2,PI/2]);if(solid(m.x+m.w,j))S.push([W(m.x+m.w)-.12,W(j)+T/2,-PI/2])}return S};
   const taken=[];const spot=(m,rad=1.3,tries=20)=>{for(let k=0;k<tries;k++){const x=r.range(W(m.x)+1.6,W(m.x+m.w)-1.6),q=r.range(W(m.y)+1.6,W(m.y+m.h)-1.6);if(taken.every(t=>dist2(t[0],t[1],x,q)>t[2]+rad)&&L.rooms.every(o=>!o.door||dist2(o.door.x,o.door.z,x,q)>3.4)){taken.push([x,q,rad]);return [x,q]}}return null};
   for(const m of rooms)for(const q of [m.door,m.door0])if(q)taken.push([q.x,q.z,2.6]);taken.push([W(rooms[0].x)+T*1.1,rooms[0].cz,2.4]);
+  if(D.mine)seams(z,{rooms,wallSpots,taken});
   for(const m of rooms){const b=bl(m),S=wallSpots(m),C1=m.def?.l?'#'+new THREE.Color(m.def.l).lerp(new THREE.Color('#ffdcae'),.3).getHexString():LC;const every=m.kind=='boss'?3:2;if(m.kind!='boss')taken.push([m.cx,m.cz,1.4]);S.forEach(([x,q,ry],k)=>{const nx=Math.sin(ry),nz=Math.cos(ry);if(k%every==0&&D.brick){b.add('torch_mounted',x+nx*.05,1.7,q+nz*.05,ry,1.1);if(k%(every*2)==0)lamp(m,x+nx*.6,2.55,q+nz*.6,C1,26,17,{fire:/ff[6-9a-f]/.test(D.l)?1:0,fy:.35,fs:.7})}else if(k%every==0&&k%(every*2)==0){b.add(id=='d_skull'?'post_skull':id=='d_cosmic'?'pillar':'torch_lit',x+nx*.7,id=='d_cosmic'?0:.0,q+nz*.7,ry,id=='d_skull'?1.1:.9);lamp(m,x+nx*1,2.1,q+nz*1,C1,26,17)}if(D.ban&&k%4==1&&m.H>5)b.add(D.ban,x+nx*.06,m.kind=='boss'?3.4:2.2,q+nz*.06,ry,1.5);if(m.kind=='boss'&&k%2)b.add(k%4==1?'pillar_decorated':'pillar',x+nx*.9,0,q+nz*.9,ry,[1.6,2.9,1.6])});
     if(m.kind!='boss'&&m.kind!='start'&&m.w>=5&&m.h>=5){for(const [a,c] of [[1.5,1.5],[m.w-1.5,1.5],[1.5,m.h-1.5],[m.w-1.5,m.h-1.5]]){const x=W(m.x)+a*T,q=W(m.y)+c*T;if(D.brick)b.add('column',x,0,q,0,[1.25,m.H/4,1.25]);else b.add(id=='d_cosmic'?'Rock_Medium_3':'Rock_Medium_1',x,-.4,q,r()*6,[.9,2.6,.9]);z.circle(x,q,.75);taken.push([x,q,1.2])}}
     masonry(b,m,S,D,r,W,T,every);

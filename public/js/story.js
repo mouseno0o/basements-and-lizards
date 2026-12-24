@@ -21,6 +21,7 @@ import {converse} from './chatter.js';
 import {farmLine,farmTalk} from './farms.js';
 import {TALK as TOWNTALK} from './people.js';
 import {Builder} from './assets.js';
+import {TALKS as VOY} from './voyage.js';
 import {Audio,theme} from './audio.js';
 const PI=Math.PI,F=()=>G.s.flags;
 const val=(f,...a)=>typeof f=='function'?f(...a):f;
@@ -147,7 +148,7 @@ export const Story={busy:false,
      else if(k=='more'){if(T)await T(n,say,u,1);else await say(R.pick(d.lines))}}}};
 // some people already know where one of the far wonders is, and will tell you if you ask them twice
 const HEAR={goatherd:'dune',lampjack:'stone',mayor_d:'corner',snowkid:'moon',pomona:'apple',roadboss:'crown',keeper:'whale'};
-const TALK={
+const TALK={...VOY,
  async christopher(n,say,u,more){if(more){await say('Oh, why me.');await u.ask([{t:'You looked lonely.',v:1},{t:'I don’t know.',v:2}]);await say('That’s thoughtful.');if(!F().chris){F().chris=1;G.s.attr.C+=2;calc();emit('toast','+2 Charisma')}}else await say('Oh, what brings you here.')},
  async hudson(n,say){await say(G.s.mount?'How’s the ride?':'I look after the animals. They look after me. It’s about even.')},
  async luca(n,say,u,more){await say(more?R.pick(['They say the three on the statue argued all the way up. You could hear it from the square.','The Shadow Realm is not below us. It is behind us. Do not check.','Heaven throws its broken lights out in the east. Something out there has been mending them.','Mother Nature made that fist on purpose. Nobody knows who she was going to hit.']):'Sit. I pay for stories, and I pay double for true ones.')},
@@ -158,6 +159,8 @@ const TALK={
  async traveler(n,say,u,more){await say(G.s.main<10?'Soup’s on. It’s always on.':more?R.pick(['Three of you. Just like the statue. How about that.','A man gets tired of asking politely, in the end. …For fish, I mean. To bite.','You’re quicker than you were. Still slow. But quicker.']):'My heroes! Sit, sit. You saved an old man for no reason at all.')},
  async mum(n,say,u,more){await say(more?'Your father built that fence himself. That’s why we don’t lean on it.':G.s.main<6?'Can I help you, dear? …You’ve such a familiar face.':'There’s my three! Boots off. OFF. What’s this about a DRAGON?');if(G.s.main>=8&&!F().stew){F().stew=1;give('roast_leg',3);await say('Take these. You’re all elbows.')}},
  async dad(n,say,u,more){await say(more?'If you ever need to feel small, stand in a field at night. Works every time. Very cheap.':'Heard you’re hitting things for money. Proud of you. Your mother’s proud of you louder.')},
+ async thalien(n,say,u,more){const fell=G.s.hero=='torren';if(!F().met_thalien){await say(fell?'You came back. The tree said you would. It also said you would bring mud.':'Softly, please. It is listening.');await say('You feel that in your teeth? That is mana. All of it, everywhere, starts under your boots.')}if(more||!F().met_thalien){const k=await u.ask([{t:'Where does the mana come from?',v:1},{t:'Who would want to hurt a tree?',v:2},{t:'How do I get up there?',v:3},{t:'We’ll leave you to it.',v:0}]);if(k==1){await say('From below. How far below, nobody has come back to say.');await say('The roots drink it, the leaves breathe it out, and some wizard in Mysteria sets his beard on fire with it. The circle of life.')}else if(k==2){await say('A king, once. Nine hundred axes. He thought he could keep the light in jars.');await say('Forty of us stood in the way. You can still see the castle he built afterwards. You will notice there is nobody in it.')}else if(k==3)await say('The stair is on the north side. We did not build it. We asked, and the next spring there it was.')}else await say(R.pick(['Drink from the spring if you are tired. Once a day is plenty. Twice and you start hearing colours.','It is humming today. It likes somebody here. I am choosing to believe it is me.']))},
+ async maerith(n,say,u,more){await say(F().met_maerith&&!more?R.pick(['I was young when it was tall. I am old and it is still tall. We get along.','You have met it now. Things that have met it tend to come back.']):R.pick(['Three of you fell on the same night. It noticed. It does not usually notice anything under a century.','When the star fell, every leaf turned to look at it. Every one. They stayed that way a year.','If the light in the hollow ever goes out, do not bother to run. There would be nothing left to run with.']))},
  async footguard(n,say){await say('Last lamp before the mountain. Rest here. People who skip resting here stop needing to.')}};
 G.story=Story;
 on('kill',(u,src)=>{if(Story.sermon&&!G.foes.some(f=>!f.dead&&f.group?.startsWith('wvser'))){Story.sermon=0;G.after=async()=>{const n=npc('wulfric');F().wulfric=1;if(n)await talk(n,async()=>{await G.ui.say('Paladin Wulfric','Amen. That was the short version. Lead on.')});emit('toast','Paladin Wulfric joins the party')}}});

@@ -17,6 +17,8 @@ import {buildTown,buildVillage,settle,Signs,NAMED} from './towns.js';
 import {centre,villageArt,palmType} from './townart.js';
 import {inTown} from './land.js';
 import {airMap} from './climate.js';
+import {buildHeart,gladePaint} from './heart.js';
+import {buildLanding} from './pier.js';
 import {layLand,biomeAt,biomeId,TRAILS,COL,GRASSD} from './earth.js';
 export {BIOME,TRAILS,biomeAt} from './earth.js';
 import {addRoom} from './interiors.js';
@@ -42,6 +44,7 @@ export async function buildWorld(renderer,Q,progress){
   // cut stone round Deepstep, dust everywhere a cart has been
   {const p=P.step,ci=(p.x/WORLD+.5)*(res-1),cj=(p.z/WORLD+.5)*(res-1),k=120/cell;for(let j=Math.floor(cj-k);j<=cj+k;j++)for(let i=Math.floor(ci-k);i<=ci+k;i++){const x=X(i),z=X(j),d=hyp(x-p.x,z-p.z),n=noise(x*.05,z*.05)*18,u=1-smooth(78,104,d+n);if(u<=0)continue;const q=(j*res+i)*4,v=u*(.72+noise(x*.11,z*.11)*.4),g=.62+noise(x*.03+4,z*.03)*.08;for(const [e,c] of [[0,g+.04],[1,g+.01],[2,g-.04]])Cc[q+e]=lerp(Cc[q+e],c*255,clamp(v));K[q+2]*=1-clamp(v*.96)}}
   const paint=(p,rad,dirt,cob)=>{const ci=(p.x/WORLD+.5)*(res-1),cj=(p.z/WORLD+.5)*(res-1),k=rad*1.2/cell;for(let j=Math.floor(cj-k);j<=cj+k;j++)for(let i=Math.floor(ci-k);i<=ci+k;i++){const x=X(i),z=X(j),d=hyp(x-p.x,z-p.z)+noise(x*.08,z*.08)*rad*.12,m=1-smooth(rad*.8,rad,d),q=(j*res+i)*4;if(m<=0)continue;K[q]=Math.max(K[q],m*dirt*255);K[q+1]=Math.max(K[q+1],m*cob*255);K[q+2]*=1-m*Math.max(dirt,cob)*.96}};
+  gladePaint(res,WORLD,K,Cc,noise);
   for(const k of ['edge','hearth','mist','cider','frost'])paint(P[k],9,.75,0);paint(P.foot,13,.7,0);paint(P.ogres,24,.6,0);paint(P.castle,34,.2,.9);paint(P.hut,7,.7,0);paint(P.gerald,6,.1,.9);paint({x:V.x,z:V.z},40,.5,0);
   for(const p of pois)paint(p,6,.65,0);
   // gravel: roads between towns, yards, back lanes, camp grounds
@@ -148,7 +151,9 @@ async function buildPlaces(zone,S,at,Q,tick,bridges){
   {const p=P.hut;placeHouse({w:4,d:6,fl:1,seed:350,roof:'roofMoss',vines:1},p.x-7,p.z-6,.6);fire(p.x+1,p.z+1);pr('bench',p.x+1,p.z+3.4,PI,1);const dk=st('dockS',B.dock(14,2.4),{rad:9,max:300});let z=p.z+6;while(at(p.x+10,z)>.9&&z<620)z+=.5;S.add(dk,p.x+10,1,z-1.5,0);zone.plat(p.x+10,z+5.5,1.2,7.2,0,1.06);S.add('boat',p.x+12.4,.02,z+8,.1);zone.hutDock=[p.x+10,z+4]}
   await tick(.87);
   // Ancient Tree
-  {const p=P.tree,y=at(p.x,p.z);const G=B.giantTree().parts();S.type('ancient',[{parts:G,max:1400,shadow:true}],{rad:40});S.add('ancient',p.x,y-.4,p.z);zone.circle(p.x,p.z-1.5,7.4);light(p.x+9,y+4,p.z+6,'#ffe08a',34,26);light(p.x-9,y+6,p.z+4,'#8affc0',26,24);zone.treeSpot=[p.x+11,p.z+13]}
+  buildHeart({zone,S,at,light,rw:(x,z)=>zone.terrain.ctl[zone.terrain.idx(x,z)*4]/255});
+  // Longshanks Pier, and the ship at it
+  buildLanding({zone,S,at,light});
   // Crater: glowing shards
   {const p=P.crater;for(let i=0;i<22;i++){const a=r()*6.28,q=r.range(6,86),x=p.x+Math.cos(a)*q,z=p.z+Math.sin(a)*q;put('cry'+(i%2),x,z,r()*6,r.range(.3,1.2)*(1.3-q/110));if(i<5)light(x,at(x,z)+1.5,z,i%2?'#3fd0e8':'#8a5cff',20,16);zone.circle(x,z,.6,-99,999,{nocam:1})}put('cry1',p.x,p.z,0,2.4);zone.circle(p.x,p.z,2.2)}
   // Frostmere: ice spires

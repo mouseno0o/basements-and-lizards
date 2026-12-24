@@ -2,10 +2,11 @@
 import {U,THREE,V3,clamp,lerp,damp,angDiff,angDamp,R,dist2,emit,rng} from './util.js';
 import {A} from './assets.js';
 import {G,SET} from './core.js';
-import {makeNpc,traveler,makeMob} from './looks.js';
+import {makeNpc,traveler,makeMob,makeElf} from './looks.js';
 import {hold} from './weapons.js';
 import {PLACES as P} from './places.js';
 import {ROOMS} from './interiors.js';
+import {LANDFOLK,CARTERS} from './crew.js';
 import {FOLK2,ROOMFOLK2} from './towns2.js';
 const PI=Math.PI;
 // filled in by people.js: families, crowds and the folk inside rooms
@@ -25,6 +26,16 @@ export class Puppet{
 // id, name, look, where, lines. at: slot name | [dx,dz] from town centre. b: walks about
 const N=(id,n,o,at,lines=[],x={})=>({id,n,o,at,lines,...x});
 export const FOLK={
+ // the wardens of the Ancient Tree
+ tree:[
+  N('thalien','Thalien, Warden of the Root',{g:'M',kind:'ward',seed:3,hair:'#f2eee2',cape:'#2a6a5a',gem:'#7af0ff',scale:1.08},[-16.4,-9.6],[],{mk:'elf',icon:'lore',w:'elven_longlance',idle:'Idle_Loop',yaw:-2.4}),
+  N('maerith','Maerith the Eldest',{g:'F',kind:'elder',seed:4,hair:'#ffffff',c:'#e8e4d4',grad:'#5a8a9a',cape:'#c8d8d0',antler:1},[-9.6,-7.8],[],{mk:'elf',icon:'lore',idle:'Idle_Talking_Loop',yaw:-2.6}),
+  N('caelwyn','Caelwyn the Rootsinger',{g:'F',kind:'sing',seed:6,hair:'#8a4a2a',c:'#bfe0d8',grad:'#3a7a9a'},[-16.6,1.6],['You are standing on the loudest place in the world. Shh. There. Did you hear it?','I sing it one line a day. It answers one line a year. We are nearly at the chorus.','Mana is only the tree humming. You have been casting spells with somebody else’s tune.'],{mk:'elf',idle:'Dance_Loop'}),
+  N('fenn','Fenn, Warden in Training',{g:'M',kind:'ward',seed:8,hair:'#e8dca0',cut:'SimpleParted',scale:.98},[5.5,18.5],['I am only a hundred and twelve. They will not let me hold the sharp end yet.','Someone fell out of the sky last week. Best shift I ever had.','If you hit your head on it, apologise. Everyone does. I do not know why. It works.'],{mk:'elf',b:1}),
+  N('rootg1','Root Warden',{g:'F',kind:'ward',seed:12,cape:'#2a5a4a'},[-22.6,-13.2],['Hands off the bark. Eyes are fine.','You may walk here. You may not carve your name here. The last one who did grew a branch.'],{mk:'elf',w:'elven_longlance',yaw:-2.2}),
+  N('rootg2','Root Warden',{g:'M',kind:'ward',seed:14,cape:'#2a5a4a'},[-18.2,-18.8],['We have guarded this gate for four hundred years. It has been opened politely twice.','No axes. If you have an axe, hum, so it knows you are friendly.'],{mk:'elf',w:'elven_longlance',yaw:-2.6}),
+  N('rootg3','Root Warden',{g:'F',kind:'ward',seed:17,cape:'#2a5a4a'},[21,11],['The east side is quiet. The east side has always been quiet. I do not trust it.','At night the roots glow under the grass. Follow one and see how far it goes. I have. Eleven days.'],{mk:'elf',w:'elven_bow',b:1}),
+  N('sorrel','Sorrel, High Lookout',{g:'M',kind:'ward',seed:21,hair:'#b8c8d8',cape:'#3a5a7a'},[-6.4,-6.1],['From up here I saw you coming before you decided to.','That is Vail, west. That is Frostmere, east. That is my lunch, do not lean on it.'],{mk:'elf',w:'elven_bow',yaw:-1.9,idle:'Idle_FoldArms_Loop'})],
  vail:[
   N('arnold','Arnold the Shopkeeper',{g:'M',role:'noble',c:'#7a5a2a',seed:11},'shop',['Everything has a price. Most of it is on the label.'],{shop:'shop',icon:'shop'}),
   N('benjamin','Benjamin the Blacksmith',{g:'M',role:'smith',c:'#5a4636',seed:12},'smith',['If it bends, bring it back. If you bend, see Christopher.'],{shop:'smith',craft:1,icon:'smith',idle:'Idle_FoldArms_Loop'}),
@@ -101,13 +112,13 @@ export const ROOMFOLK={
  hall:[N('mayor_v','Mayor of Vail',{g:'M',role:'mayor',c:'#7a2a2a',seed:241},'keeper',['Vail stands because someone always stood up. Today it seems to be you.'],{icon:'mayor'})]};
 export const SKYFOLK=[N('cassiel','Cassiel',{g:'F',role:'priest',c:'#f4ecd8',seed:301},[2,-14,-6],['You are early. Everyone says that. You are EARLY early.']),N('raziel','Raziel',{g:'M',role:'lore',c:'#f0e8f8',seed:302},[2,14,-4],['I keep the secrets. I would tell you which ones, but.']),N('uriel','Uriel',{g:'M',role:'justiciar',c:'#e8d8a0',seed:303},[2,6,18],['The Circle turns for anyone brave enough to spin it. Try the wheels.']),N('zadkiel','Zadkiel',{g:'M',role:'priest',c:'#d8e8f8',seed:304},[3,6,10],['Mercy is heavier than any hammer. Lift with your knees.']),N('betty','Betty',{g:'F',role:'old',c:'#e8a8b8',seed:305},[2,-6,20],['Hello dear. I run the bake sale. Yes, here too.']),N('steven','Steven',{g:'M',role:'',c:'#a8c8e8',seed:306},[2,-10,14],['I slipped on a grape. Do not make a statue of it.']),N('selene','Selene',{g:'F',role:'mage',c:'#c8c8f8',seed:307},[4,6,8],['The moon is on loan. I am very particular about returns.']),N('vespera','Vespera',{g:'F',role:'noble',c:'#e8c8f0',seed:308},[5,-14,24],['The Hall remembers your name before you give it.']),N('glenn','Glenn',{g:'M',role:'farmer',c:'#c8e0b0',seed:309},[1,8,14],['Glenn. Just Glenn. I water the clouds.'])];
 export class Npc extends Puppet{
-  constructor(d,x,z,yaw,o={}){const a=d.mk=='traveler'?traveler():makeNpc({...d.o});super(a,x,z,yaw,{idle:d.idle,...o});this.d=d;this.id=d.id;this.name=d.n;this.home=[x,z,yaw];this.t=R.range(2,8);G.npcs.push(this)}
-  update(dt,far){const h=G.hero.pos,d=dist2(this.pos.x,this.pos.z,h.x,h.z);if(d>U.uAct.value.y){this.actor.root.visible=false;return}this.actor.root.visible=!(G.cine&&(this.cut||G.npcHide));{const c=d<[16,24,34,46][SET.quality??2]||!!G.cine;if(this._sh!==c){this._sh=c;for(const m of this.actor.meshes)m.castShadow=c&&!(m.geometry.index&&m.geometry.index.count<300)}}if(this.talking){this.look=this._l=(this._l||V3()).set(h.x,h.y+1.6,h.z);if(!/Sitting/.test(this.idle))this.face(G.hero)}else{this.look=d<5&&G.mode=='play'&&!/Sitting|Dance/.test(this.idle)?this._l=(this._l||V3()).set(h.x,h.y+1.55,h.z):null;if(this.d.b&&!this.path&&!this.lock){this.t-=dt;if(this.t<0){this.t=R.range(5,14);const a=R()*6.28,q=R.range(3,11);let x=this.home[0]+Math.cos(a)*q,z=this.home[1]+Math.sin(a)*q;if(!G.zone.blocked(x,z,this.pos.y+.6,.6))this.walk(x,z,1.25)}}else if(!this.path&&!this.lock)this.goYaw=this.home[2]}this.far=d>26;if(d>38){const k=d>65?6:3;this.skipF=(this.skipF||0)+1;if(this.skipF%k)return;dt*=k}super.update(dt);if(d<1&&!this.lock){const k=(1-d)/2;this.pos.x+=(this.pos.x-h.x)*k;this.pos.z+=(this.pos.z-h.z)*k}}
+  constructor(d,x,z,yaw,o={}){const a=d.mk=='traveler'?traveler():d.mk=='elf'?makeElf(d.o):makeNpc({...d.o});super(a,x,z,yaw,{idle:d.idle,...o});this.d=d;if(d.w)hold(a,d.w);this.id=d.id;this.name=d.n;this.home=[x,z,yaw];this.t=R.range(2,8);G.npcs.push(this)}
+  update(dt,far){const h=G.hero.pos,d=dist2(this.pos.x,this.pos.z,h.x,h.z);if(d>U.uAct.value.y){this.actor.root.visible=false;return}this.actor.root.visible=!(G.cine&&(this.cut||G.npcHide));{const c=d<[16,24,34,46][SET.quality??2]||!!G.cine;if(this._sh!==c){this._sh=c;for(const m of this.actor.meshes)m.castShadow=c&&!(m.geometry.index&&m.geometry.index.count<300)}}if(this.talking){this.look=this._l=(this._l||V3()).set(h.x,h.y+1.6,h.z);if(!/Sitting/.test(this.idle))this.face(G.hero)}else{this.look=d<5&&G.mode=='play'&&!/Sitting|Dance/.test(this.idle)?this._l=(this._l||V3()).set(h.x,h.y+1.55,h.z):null;if(this.d.b&&!this.path&&!this.lock){this.t-=dt;if(this.t<0){this.t=R.range(5,14);const a=R()*6.28,q=R.range(3,11);let x=this.home[0]+Math.cos(a)*q,z=this.home[1]+Math.sin(a)*q;if(!G.zone.blocked(x,z,this.pos.y+.6,.6))this.walk(x,z,1.25)}}else if(!this.path&&!this.lock)this.goYaw=this.home[2]}this.far=d>26;if(d>38){const k=d>65?6:3;this.skipF=(this.skipF||0)+1;if(this.skipF%k)return;dt*=k}super.update(dt);if(d<1&&!this.lock&&Math.abs(this.pos.y-h.y)<1.7){const k=(1-d)/2;this.pos.x+=(this.pos.x-h.x)*k;this.pos.z+=(this.pos.z-h.z)*k}}
   remove(){super.remove();const i=G.npcs.indexOf(this);if(i>=0)G.npcs.splice(i,1)}
 }
 export const npc=id=>G.npcs.find(n=>n.id==id);
 const hide={};export const setHidden=(id,v)=>{G.s.gone??={};if(v)G.s.gone[id]=1;else delete G.s.gone[id];const n=npc(id);if(v&&n)n.remove();G.npcT=0};
-Object.assign(FOLK,FOLK2);Object.assign(ROOMFOLK,ROOMFOLK2);
+Object.assign(FOLK,FOLK2);FOLK.landing=LANDFOLK;for(const k in CARTERS)FOLK[k].push(CARTERS[k]);Object.assign(ROOMFOLK,ROOMFOLK2);
 export const NAMES={};for(const L of [...Object.values(FOLK),...Object.values(ROOMFOLK),SKYFOLK])for(const d of L)NAMES[d.id]=d;
 export function whereIs(id){for(const k in ROOMFOLK)if(ROOMFOLK[k].some(d=>d.id==id)){const s=slotOf(k);return {zone:k,x:s?.door[0],z:s?.door[1]}}for(const k in FOLK){const d=FOLK[k].find(d=>d.id==id);if(d){const p=place(k,d);return {zone:'world',x:p[0],z:p[1]}}}return null}
 export const slotOf=room=>{const q=ROOMS[room];return q&&G.zones.world?.slots[q.town]?.[q.slot]};
@@ -116,5 +127,6 @@ export function clearNpcs(){for(const n of G.npcs.slice())n.remove();for(const t
 const townOn=new Set();
 export function stepNpcs(dt){G.npcT=(G.npcT||0)-dt;const z=G.zone,h=G.hero.pos,gone=G.s.gone||{};if(G.npcT<=0){G.npcT=.6;if(z.id=='world'){for(const t in FOLK){const c=P[t],d=dist2(c.x,c.z,h.x,h.z),R1=c.r+U.uAct.value.y+22;if(d<R1){for(const f of FOLK[t])if(!gone[f.id]&&!npc(f.id)){const p=place(t,f);const q=V3(p[0],0,p[1]);z.resolve(q,.5,1.7);new Npc(f,q.x,q.z,p[2]).town=t;G.npcT=.05;break}}else if(d>R1+30)for(const n of G.npcs.slice())if(n.town==t)n.remove()}}
    else if(ROOMS[z.id])for(const {d:f,at:p} of hooks.room(z))if(!gone[f.id]&&!npc(f.id)){const y=z.ground(p[0],p[1],(z.lofty||0)>0&&!f.up?1.2:1e9);new Npc(f,p[0],p[1],p[2]??0,{y})}
+   if(z.folk&&!ROOMS[z.id])for(const f of z.folk){const n=npc(f.d.id),on=!f.on||f.on();if(on&&!n)new Npc(f.d,f.at[0],f.at[1],f.at[2]??0,{y:f.at[3]});else if(!on&&n)n.remove()}
    if(z.id=='heaven'&&G.s.flags.gateOpen)for(const f of SKYFOLK)if(!npc(f.id)){const i=z.isl[f.at[0]],x=i.x+f.at[1],q=i.z+f.at[2];new Npc(f,x,q,Math.atan2(-f.at[1],-f.at[2]))}}
   hooks.step(dt);for(const n of G.npcs.slice())n.update(dt)}

@@ -136,6 +136,10 @@ export function npcSpec(o){const r=rng(o.seed||1),g=o.g||(r()<.5?'M':'F'),role=o
     if(/messenger/.test(role)){G.pack(b);G.cape(b,'#3a6a9a',{len:.7})}if(/noble/.test(role))G.cape(b,c1)}
   if(g=='M'&&(old||r()<.4)&&!o.noBeard)b.hair('Beard',hc);if(o.extra)o.extra(b,G);return {body:b,scale:o.scale||r.range(.95,1.04)}}
 export const makeNpc=o=>{const s=npcSpec(o);return new Actor(s.body.finish(),{scale:s.scale})};
+// The elves of the Ancient Tree. kind: ward (armour), sing and elder (robes)
+export const makeElf=(o={})=>{const r=rng(o.seed||1),b=new Body({g:o.g||'F',skin:o.skin||r.pick(['#fff0e0','#f2dcc4','#d0a07c','#9a6c4c']),hairCol:o.hair||r.pick(['#e8dca0','#f2eee2','#b8c8d8','#8a4a2a','#2c2622']),extra:CAPE});const ear=o.ear||{'#fff0e0':'#e8c0a0','#f2dcc4':'#dcb090','#d0a07c':'#b88462','#9a6c4c':'#80563a'}[b.s.skin]||'#e0b494';
+  if(o.kind=='ward'){ARM.elven(b,'#4a8a5a');b.head().hair(o.cut||'Long',b.s.hairCol)}else{b.outfit({body:['Peasant',o.c||'#dfe8e0'],arms:['Peasant',o.c||'#dfe8e0'],legs:['Peasant','#7a9a8a'],feet:'Peasant'}).head().hair(o.cut||'Long',b.s.hairCol);G.skirt(b,o.c||'#dfe8e0',{open:1,grad:o.grad||'#4a9a8a'});G.sash(b,'#d8c070')}
+  G.ears(b,ear,1);G.circlet(b,'#e8d890',o.gem||'#7af0ff');if(o.cape)G.cape(b,o.cape);if(o.antler)G.antlers(b,'#d8e8dc',.7);return new Actor(b.finish(),{scale:o.scale||r.range(1.02,1.07)})};
 // The old traveler: straw hat, white beard, patched cloak
 export const traveler=()=>makeNpc({seed:5,g:'M',role:'old',c:'#7a6a50',skin:'#e0b494',scale:.97,extra:(b,G)=>{G.cape(b,'#6a7a5a',{grad:'#3a4030',collar:'#8a7a5a'});const h=HC(b);b.add(geo.cyl(.05,.34,.12,18),'cloth','Head',h.x,h.y+.15,h.z-.02,0,1,{color:'#c8a860'})}});
 // ---------------------------------------------------------------- monsters that walk on two legs

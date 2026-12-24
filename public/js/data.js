@@ -206,6 +206,8 @@ Feather of the Archangel|neck|85|res:Necrotic,C:1|Weightless. So are you, almost
 Key of Nowhere|hip|120|dodge:1,speed:3,crit:5|It opens one door, and you have already been through it.
 Whalesong Boots|feet|120|speed:4,climb:1,sta:20|You can walk up anything. A whale did.
 Pip of the First Tree|neck|120|hp:40,regen:1,healing:20|Plant it and you will have somewhere to come back to.
+Eye of the Deep|neck|120|S:2,W:2,sense:1|A black pearl as big as a fist. Now and then it blinks.
+Fathom’s Grip|ring|95|S:2,sta:20,luck:1|A sucker ring. It does not come off. You have stopped minding.
 Crown That Waits|head|130|C:2,S:1,gold:25,luck:1|It fits you. It has never fitted anybody.
 Lantern of Everybody|hip|130|magic:18,sense:2,light:1|One light for each person who ever got home.
 Map With No Edges|ring|160|speed:3,sense:3,loot:25,luck:1|Folded very small. Do not unfold it indoors.
@@ -501,6 +503,7 @@ export const BOSSES={
  skarr:{n:'Skarr, the Bone Collector',title:'Boss of Skull Mountain',hp:115,xp:300,lv:10,res:['Necrotic','Piercing'],vul:['Bludgeoning','Radiant'],undead:1,win:'The skulls crash and clank. Someone’s children. You feel so little remorse it seems inhumane.',lose:'Three more for the collection. No different.',loot:[['skaars_skull_necklace',1],['bonez',10],['gravesinger',1]]},
  abomination:{n:'The Abomination',title:'The Ogre Brothers, stitched together',hp:165,xp:420,lv:14,res:['Poison'],vul:['Flame','Radiant'],undead:1,win:'They fall once more, together. The spirits pour out, afraid of what you’ll do to them next.',lose:'The brothers stand tall as one. Brothers’ love is something that can’t be created artificially.',loot:[['antlers_of_the_old_leshy',1],['elven_wood',6],['overworked_iron',4]]},
  broodmother:{n:'The Radiant Broodmother',title:'Boss of the Cosmic Wasteyard',hp:180,xp:480,lv:17,res:['Radiant'],vul:['Necrotic'],win:'The light pours out. But why did you do it?',lose:'It defends the cosmos. Why fight it? It has done nothing but good.',loot:[['mithral_iron',3],['star_spindle',1],['silk',8]]},
+ kraken:{n:'The Kraken',title:'Old Mother Fathom',hp:150,xp:520,lv:12,res:['Erose','Frost'],vul:['Lightning','Slashing'],win:'It lets go of the ship one arm at a time, like somebody leaving a party. Then the sea closes over it, and is flat.',lose:'The last thing you hear is wood, and then water, and then nothing at all.',loot:[['eye_of_the_deep',1],['fathoms_grip',1],['banana_tooth',4],['rune_shard',2]]},
  titan:{n:'Titan’s Fang',title:'Lord of the Lizards',hp:95,xp:260,lv:12,res:['Slashing'],vul:['Frost'],win:'The den goes still. Even the sand holds its breath.',lose:'Cold blood, warm dinner.',loot:[['crawler_scale',8],['banana_tooth',3],['brine_bite',1]]},
  warden:{n:'The Zombie Warden',title:'Keeper of the Crypt',hp:72,xp:170,lv:6,imm:['Poison'],vul:['Radiant'],undead:1,win:'His keys hit the floor before he does.',lose:'You have been assigned a cell.',loot:[['iron_ingot',5],['morning_star',1]]},
  bat:{n:'The Vampire Bat',title:'Horror of the Belfry',hp:80,xp:200,lv:8,vul:['Radiant','Thunder'],win:'The bells ring once, all by themselves.',lose:'Drained. Slightly flattered.',loot:[['marrow_sip',1],['ghoul_tongue',4]]},
@@ -515,5 +518,5 @@ export const LOSELINES=['I’m not done yet. I just need one more opening.','You
 // guild ranks F to S with the renown needed
 export const RANKS=[['F',0],['E',60],['D',140],['C',320],['B',620],['A',1100],['S',2000]];
 // things that come from one place only, and never out of an ordinary chest
-export const ONLY=new Set(Object.values(ITEMS).filter(i=>/Sold in |Made in Deepstep|Chimney splits|Forged f|Breaks copper/.test(i.d||'')).map(i=>i.id).concat(['reedcutter','the_foreman','cold_moon','splinter','hatchling_mail','noon_blade','key_of_nowhere','whalesong_boots','pip_of_the_first_tree','crown_that_waits','lantern_of_everybody','map_with_no_edges']));
+export const ONLY=new Set(Object.values(ITEMS).filter(i=>/Sold in |Made in Deepstep|Chimney splits|Forged f|Breaks copper/.test(i.d||'')).map(i=>i.id).concat(['reedcutter','the_foreman','cold_moon','splinter','hatchling_mail','noon_blade','key_of_nowhere','whalesong_boots','pip_of_the_first_tree','crown_that_waits','eye_of_the_deep','fathoms_grip','lantern_of_everybody','map_with_no_edges']));
 export {slug};

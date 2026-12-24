@@ -7,7 +7,7 @@ export const HUE={ink:'#efe7d4',boss:'#f08a2c',dungeon:'#e0523c',delve:'#c99a68'
 const POI={house:['house','House'],bandit:['swords','Bandit camp'],grave:['ghost','Graves'],nest:['beast','Nest'],way:['way','Waystone'],ruin:['fort','Ruin'],caravan:['wagon','Caravan'],standing:['seal','Standing stones'],wtower:['tower','Watchtower'],shadow:['gate','Shadow Gate'],oasis:['plant','Oasis']};
 // what each layer of the map is called, and which points belong to it
 export const LAYERS=[['place','Towns and farms','town',HUE.ink],['fight','Bosses and dungeons','skull',HUE.boss],['way','Waystones','way',HUE.way],['wild','Wild places','house',HUE.wild],['myst','Mysteries','what',HUE.myst],['deed','Things to do','trophy',HUE.deed]];
-const BEAT={d_water:'serpent',d_skull:'skarr',d_fist:'abomination',d_cosmic:'broodmother',d_silk:'silkmother',d_crypt:'warden',d_belfry:'bat',d_lizard:'titan',frostmere:'frostfang',cinder:'incendius',valorhorn:'valorhorn',ogres:'ogres',castle:'masked',storm:'lightning'};
+const BEAT={d_water:'serpent',d_skull:'skarr',d_fist:'abomination',d_cosmic:'broodmother',d_silk:'silkmother',d_crypt:'warden',d_belfry:'bat',d_lizard:'titan',frostmere:'frostfang',cinder:'incendius',valorhorn:'valorhorn',ogres:'ogres',castle:'masked',storm:'lightning',landing:'kraken'};
 export const beaten=k=>!!G.s.done['b_'+(BEAT[k]||'?')]||!!G.s.done[k];
 let all=null;
 export const forget=()=>{all=null};

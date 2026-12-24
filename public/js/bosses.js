@@ -8,6 +8,7 @@ import {makeDragon} from './creatures.js';
 import {hold,LEN} from './weapons.js';
 import {around,along,shoot,area,typeSnd} from './combat.js';
 import {Audio} from './audio.js';
+import {makeKraken,wireKraken,KIT as KRK} from './kraken.js';
 const PI=Math.PI,sin=Math.sin,cos=Math.cos;const T0=(f)=>f.T||G.hero;
 const at=(f,d,o=0)=>V3(f.pos.x+sin(f.yaw+o)*d,f.pos.y,f.pos.z+cos(f.yaw+o)*d);
 const gy=(x,z,y)=>G.zone.ground(x,z,y+4);
@@ -70,10 +71,11 @@ const K={
  starkeeper:{kit:[['volley','1d10+3','Radiant'],['combo','1d10+4','Force'],['beam','1d12+3','Radiant'],['rainx','1d10+3','Radiant'],['ringburst','1d8+3','Radiant'],['shift'],['souls','1d8+3','Psychic'],['heavy','1d12+4','Force'],['leap','1d10+4','Radiant']]},
  archangel:{fast:1.1,kit:[['combo','1d12+4','Radiant'],['heavy','1d12+5','Radiant'],['beam','1d12+3','Radiant'],['rainx','1d10+3','Radiant'],['charge','1d10+4','Radiant'],['ringburst','1d8+3','Radiant'],['leap','1d10+4','Radiant']]},
  serpent:{fixed:1,kit:[['sbite','1d10+3','Piercing'],['sbeam','1d8+3','Erose'],['sdive','1d10+2','Erose'],['volley','1d6+2','Erose','slow'],['rainx','1d8+2','Erose']]},
+ kraken:{fixed:1,kit:KRK},
  mirror:{kit:[['combo','1d10+3','Slashing'],['heavy','1d12+3','Slashing'],['volley','1d8+3','Force'],['shift'],['dodge'],['flameline','1d10+2','Radiant']]}};
 export class Boss extends Unit{
-  constructor(id,x,z,o={}){const B=BOSSES[/ogre$/.test(id)?'ogres':id],P=K[id];const lv=Math.max(o.lv||0,Math.min(B.lv,G.s.lvl+2),B.lv-4>G.s.lvl?0:Math.min(B.lv,G.s.lvl+2));let actor;if(id=='mirror'){const s=G.s;actor=makeHero({id:s.hero,cls:s.cls,ups:s.ups,race:s.race,look:'elysian',relics:{}});hold(actor,G.hero.wid.split('~')[0]=='fists'?'seraphs_longsword':/bow|staff|xbow|lute|fist/.test(G.hero.w.k)?'seraphs_longsword':G.hero.wid.split('~')[0])}
-    super(id,x,z,{...o,boss:true,def:{...B,at:P.kit,sp:o.sp||(P.k?4.2:4.4),poise:1.6,n:id=='kingogre'?'King Ogre':id=='highogre'?'High Ogre':B.n},lv,hpMax:B.hp*2.2*(1+.16*(lv-1))*(/ogre$/.test(id)?4.4:4.9*({titan:1.25,lightning:1.45,silkmother:1.15,zaegurs:1.5,demonking:1.15,mirror:1.15,incendius:.72,masked:.95,serpent:.9,archangel:.72,valorhorn:.88,broodmother:1.1}[id]||1))*[.7,1,1.25][SET.difficulty]*(1+G.allies.filter(a=>!a.summon).length*.12),actor,leash:999,state:'script'});this.mul=1.34-.017*lv;this.k=P.k||1;this.fast=P.fast||1;this.el=P.el;this.big=P.big;this.phase=0;this.fixed=P.fixed;this.pace=1;if(P.keep)this.o.keep=P.keep;if(P.ghost)this.ghost=1;for(const m of this.kit)if(P.vk&&m.k=='volley')Object.assign(m,P.vk);this.bid=id;this.poiseMax=(this.fixed?9:/ogre$/.test(id)?10:13)+lv*.35;if(/valorhorn|frostfang|incendius|lightning/.test(id))this.actor.root.scale.multiplyScalar(1)}
+  constructor(id,x,z,o={}){const B=BOSSES[/ogre$/.test(id)?'ogres':id],P=K[id];const lv=Math.max(o.lv||0,Math.min(B.lv,G.s.lvl+2),B.lv-4>G.s.lvl?0:Math.min(B.lv,G.s.lvl+2));let actor;if(id=='kraken')actor=makeKraken();else if(id=='mirror'){const s=G.s;actor=makeHero({id:s.hero,cls:s.cls,ups:s.ups,race:s.race,look:'elysian',relics:{}});hold(actor,G.hero.wid.split('~')[0]=='fists'?'seraphs_longsword':/bow|staff|xbow|lute|fist/.test(G.hero.w.k)?'seraphs_longsword':G.hero.wid.split('~')[0])}
+    super(id,x,z,{...o,boss:true,def:{...B,at:P.kit,sp:o.sp||(P.k?4.2:4.4),poise:1.6,n:id=='kingogre'?'King Ogre':id=='highogre'?'High Ogre':B.n},lv,hpMax:B.hp*2.2*(1+.16*(lv-1))*(/ogre$/.test(id)?4.4:4.9*({titan:1.25,lightning:1.45,silkmother:1.15,zaegurs:1.5,demonking:1.15,mirror:1.15,incendius:.72,masked:.95,serpent:.9,kraken:1.25,archangel:.72,valorhorn:.88,broodmother:1.1}[id]||1))*[.7,1,1.25][SET.difficulty]*(1+G.allies.filter(a=>!a.summon).length*.12),actor,leash:999,state:'script'});this.mul=1.34-.017*lv;this.k=P.k||1;this.fast=P.fast||1;this.el=P.el;this.big=P.big;this.phase=0;this.fixed=P.fixed;this.pace=1;if(P.keep)this.o.keep=P.keep;if(P.ghost)this.ghost=1;for(const m of this.kit)if(P.vk&&m.k=='volley')Object.assign(m,P.vk);this.bid=id;this.poiseMax=(this.fixed?9:/ogre$/.test(id)?10:13)+lv*.35;if(/valorhorn|frostfang|incendius|lightning/.test(id))this.actor.root.scale.multiplyScalar(1);if(id=='kraken')wireKraken(this)}
   get title(){return BOSSES[/ogre$/.test(this.id)?'ogres':this.id].title}
   begin(){this.state='fight';this.wait=.8;this.T=G.hero;this.phaseLock=0}
   go(mx,mz,sp,dt,T){if(this.fixed||this.flying)return;super.go(mx,mz,sp,dt,T)}

@@ -53,7 +53,7 @@ export async function layLand(T,zone,tick){const res=T.res,H=T.H,cell=T.cell,X=i
   await tick(.42);
   // flatten towns and named places
   const flat={};const flatten=(p,r,fall,min=3.4,y)=>{const h=y??Math.max(min,G.mean(T,p,r));G.pad(T,p,r,h,{fall:Math.min(fall,14)});p.pad=h;return h};
-  for(const k in LAND)flat[k]=landform(T,k);flatten(P.hut,12,14,1.6);flatten(P.foot,20,14,3.4,25);flatten(P.ogres,30,22);flatten(P.tree,30,26);flat.castle=flatten(P.castle,52,30);flatten(P.gerald,10,16);
+  for(const k in LAND)flat[k]=landform(T,k);flatten(P.hut,12,14,1.6);flatten(P.foot,20,14,3.4,25);flatten(P.ogres,30,22);flatten(P.tree,30,26);flat.castle=flatten(P.castle,52,30);flatten(P.gerald,10,16);flatten(P.landing,9,14,2.4,2.4);
   for(const k in P)if(/^[da]_/.test(k))flatten(P[k],k[0]=='a'?8:P[k].r,k[0]=='a'?9:18);for(const k of ['bolt1','bolt2','bolt3'])flatten(P[k],13,12);const EC=[-790,-500];flatten({x:EC[0],z:EC[1]},7,8,3,22);
   // points of interest scattered across the wild
   const r=rng(20240),pois=[],far=(x,z,d)=>pois.every(q=>dist2(q.x,q.z,x,z)>d)&&Object.values(P).every(q=>q.kind=='region'||q.kind=='lake'||dist2(q.x,q.z,x,z)>q.r+d*.55);

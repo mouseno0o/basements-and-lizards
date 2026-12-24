@@ -14,6 +14,7 @@ const slow=(k,t)=>{G.slow=k;G.slowT=t};
 // c, c2: colours. t: what their power does where it lands. k: what they call up. p: what is said when they turn, twice
 const S_={
  serpent:{c:'#5ab8ff',c2:'#e8f8ff',t:'Erose',k:'water',p:['The pool starts to boil','It has stopped playing with its food']},
+ kraken:{c:'#4ab0d8',c2:'#ff5a40',t:'Erose',k:'water',p:['It lets go of the ship, and goes under','It has stopped wanting the ship. It wants you.']},
  warden:{c:'#8ae070',c2:'#e8ffd0',t:'Rough',k:'stone',p:['“Lockdown.”','“No visitors. No appeals.”']},
  bat:{c:'#b060ff',c2:'#ff5070',t:'Necrotic',k:'dark',p:['“One dinner down, two to go.”','The count loses count']},
  skarr:{c:'#e8dcc0',c2:'#b060ff',t:'Necrotic',k:'bone',p:['“I will take the ribs myself.”','Every bone in the hall stands up']},
@@ -85,7 +86,7 @@ on('phase',(b,n)=>{if(n>0&&b.boss)wait_={b,n}});
 export function stepEpic(dt){const B=G.boss;if(!B){wait_=null;return}for(const b of B)if(b.phase>0&&!b.dead&&!b.hideMe&&!b.under&&!b.inv){const S=sig(b),H=tall(b);if(R()<dt*(10+b.phase*14)){const a=R()*6.28,r=b.r*(.5+R()*.8);G.fx.p(b.pos.x+sin(a)*r,b.pos.y+(b.alt||0)+R()*H*.8,b.pos.z+cos(a)*r,{c:R()<.6?S.c:S.c2,vy:R.range(.8,2.6),size:R.range(.07,.17)*(H>4?1.6:1),life:R.range(.5,1),kind:4,i:2.2})}}
   const q=wait_;if(!q)return;const b=q.b;if(b.dead||b.gone){wait_=null;return}if(G.mode!='play'||G.cine||b.flying||b.phaseLock||b.hideMe||b.under||b.inv||b.alt>.6||G.hero.dead||G.hero.air)return;wait_=null;turn(b,q.n)}
 function hush(){for(const s of G.shots)if(s.team!='hero')s.dead=1;for(const a of G.areas)if(a.team!='hero')a.life=0}
-async function turn(b,n){const S=sig(b);if(G.net?.n||G.test&&!G.testCine){G.ui.toast(S.p[n-1]);G.fx.wave(b.pos,9,S.c,.6,2);G.fx.boom(mid(b),tall(b)*1.4,S.c);Audio.sfx('roar',b.pos,1.4);G.fx.shake(.6);return}
+async function turn(b,n){if(b.onTurn)return b.onTurn(n);const S=sig(b);if(G.net?.n||G.test&&!G.testCine){G.ui.toast(S.p[n-1]);G.fx.wave(b.pos,9,S.c,.6,2);G.fx.boom(mid(b),tall(b)*1.4,S.c);Audio.sfx('roar',b.pos,1.4);G.fx.shake(.6);return}
   const h=G.hero,B=G.boss,H=tall(b),d=H*1.9+4,F=G.fx,lock=h.lock;for(const q of B){q.cancel(.6);q.st0=q.state;q.state='script';q.inv=1}hush();b.yaw=Math.atan2(h.pos.x-b.pos.x,h.pos.z-b.pos.z);
   await cine(async c=>{const fr=frame(c,b),rr=reach(b);
     slow(.35,.3);Audio.sfx('heavy',null,.8,.6);if(n==1)eyes(c,b,S,1.4);else{fr(.35,.8,.1,.05,{fov:46});fr(.25,.7,.12,.08,{fov:40,t:1})}b.hum?b.actor.play('Hit_Chest',{speed:.6}):b.actor.play('stagger',{len:.8});let u=0;c.prop(new THREE.Group(),dt=>{u+=dt;if(u<1&&R()<dt*90)F.gather(()=>mid(b,.6),S.c,.3,{n:3,r:H*.9,big:.8})});await c.wait(n==1?.85:1);

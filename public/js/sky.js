@@ -13,6 +13,8 @@ export const REALMS={
  shadow:{top:'#0c0518',hor:'#4a1a6a',sun:'#d0a8ff',si:2.4,as:'#a088c8',ag:'#5a4468',ai:2.3,fog:'#2a1240',sf:'#8a3ad0',fd:.0042,sunDir:[.4,.42,-.8],kind:1,sat:.9,tint:'#e8d8ff'},
  heaven:{top:'#3f88e8',hor:'#ffe9cc',sun:'#fff2d0',si:3.7,as:'#e0e8ff',ag:'#d8c8b0',ai:1.5,fog:'#ffeed6',sf:'#fff6e0',fd:.0016,sunDir:[-.4,.55,.6],kind:2,sat:1.05,tint:'#fffaf0'},
  cosmic:{top:'#050214',hor:'#1a1048',sun:'#a0d0ff',si:2.2,as:'#5a5ab0',ag:'#2a1a50',ai:1.6,fog:'#0c0828',sf:'#4040a0',fd:.002,sunDir:[.5,.6,.3],kind:3,sat:1.12,tint:'#f0f0ff'},
+ // the open sea is mixed afresh by voyage.js, minute by minute
+ sea:{top:'#2a66b0',hor:'#e8cfa8',sun:'#ffd8a0',si:4.4,as:'#a8c0e4',ag:'#6a6a60',ai:1.8,fog:'#c4bcae',sf:'#ffdca0',fd:.0009,sunDir:[-.62,.36,.5],kind:0,sat:1.08,tint:'#ffffff',cloud:.42,wind:.6,key:0},
  dungeon:{top:'#020203',hor:'#050608',sun:'#8090b0',si:.0,as:'#5a6478',ag:'#3a342e',ai:1.7,fog:'#07080b',sf:'#07080b',fd:.016,sunDir:[.2,1,.1],kind:4,sat:1,tint:'#ffffff'}};
 for(const k in REALMS){const r=REALMS[k];for(const p of ['top','hor','sun','as','ag','fog','sf','tint'])r[p]=C(r[p])}
 
@@ -46,7 +48,7 @@ export class Sky{
   get night(){return this.realm?0:this.nightAmt||0}
   isNight(){return !this.realm&&(this.time<5.6||this.time>19.8)}
   update(dt,focus,camDir){const c=this.cur,u=this.mat.uniforms;this.weather=lerp(this.weather,this.wTarget,1-Math.exp(-dt*.12));this.flash=Math.max(0,this.flash-dt*3.5);
-    let a,b,t;if(this.realm){a=b=REALMS[this.realm];t=0;U.uSunDir.value.set(...a.sunDir).normalize();u.uKind.value=a.kind;u.uNight.value=0;u.uCloud.value=.55;this.nightAmt=0;this.grade.sat=a.sat;this.grade.tint.copy(a.tint)}
+    let a,b,t;if(this.realm){a=b=REALMS[this.realm];t=0;U.uSunDir.value.set(...a.sunDir).normalize();u.uKind.value=a.kind;u.uNight.value=0;u.uCloud.value=a.cloud??.55;this.nightAmt=0;this.grade.sat=a.sat;this.grade.tint.copy(a.tint)}
     else{const ang=(this.time-6)/12*Math.PI;let e=Math.sin(ang);const sd=V3(Math.cos(ang)*.85,e,.42);const night=e<-.06;const el=sd.y/sd.length();let i=0;while(i<K.length-2&&el>K[i+1].e)i++;a=K[i];b=K[i+1];t=clamp((el-a.e)/(b.e-a.e));
       this.nightAmt=smooth(.04,-.16,el);if(night){sd.set(-Math.cos(ang)*.6,Math.max(.32,-e),.5)}U.uSunDir.value.copy(sd.normalize());u.uKind.value=0;u.uNight.value=this.nightAmt;u.uCloud.value=.34+this.weather*.66;this.grade.sat=1.09-this.weather*.24;this.grade.tint.set('#ffffff')}
     for(const k of ['top','hor','sun','as','ag','fog','sf'])c[k].copy(a[k]).lerp(b[k],t);for(const k of ['si','ai','fd'])c[k]=lerp(a[k],b[k],t);
@@ -54,9 +56,9 @@ export class Sky{
     const Z=this.realm?null:this.haze;if(Z){/* sand or snow in the air takes the colour of the day and spreads it everywhere */const gl=.3*c.fog.r+.5*c.fog.g+.2*c.fog.b,g=C().copy(Z.c).multiplyScalar(gl*(1-.12*Z.s));c.fog.lerp(g,Z.k);c.hor.lerp(g,Z.k*.9);c.sf.lerp(C().copy(g).lerp(c.sf,.35).multiplyScalar(1.08),Z.k);c.as.lerp(C().copy(Z.c).multiplyScalar(.3*c.as.r+.5*c.as.g+.2*c.as.b),Z.k*.45);c.si*=1-Z.k*(.12+.62*Z.s);c.ai*=1+Z.k*.16*Z.s}
     // the volcano lights its own country at night
     if(this.glow>0&&this.nightAmt>0){const g=this.glow*this.nightAmt;c.as.lerp(C('#ff8a4a'),g*.7);c.ag.lerp(C('#c84a1a'),g*.8);c.ai+=g*.95;c.hor.lerp(C('#5a2412'),g*.75);c.fog.lerp(C('#3a1a10'),g*.7);c.sf.lerp(C('#8a3a18'),g*.6)}
-    U.uSunFog.value.copy(c.sf);const hd=Z?Z.d:0;U.uFogH.value.set(c.fd+hd*.35,this.realm=='dungeon'?0:.011,hd*.65,0);u.uHz.value.set(hd,0,0,0);u.uFg.value.copy(c.fog);u.uSf.value.copy(c.sf);U.uWind.value=this.realm=='dungeon'?0:.55+this.weather*.9+(Z?Z.s*1.5:0);
+    U.uSunFog.value.copy(c.sf);const hd=Z?Z.d:0;U.uFogH.value.set(c.fd+hd*.35,this.realm=='dungeon'?0:.011,hd*.65,0);u.uHz.value.set(hd,0,0,0);u.uFg.value.copy(c.fog);u.uSf.value.copy(c.sf);U.uWind.value=this.realm=='dungeon'?0:this.realm&&REALMS[this.realm].wind!=null?REALMS[this.realm].wind:.55+this.weather*.9+(Z?Z.s*1.5:0);
     this.scene.fog.color.copy(c.fog);U.uSunC.value.copy(c.sun);U.uSunL.value.copy(c.sun).multiplyScalar((c.si+this.flash*3)/Math.PI);U.uAmbL.value.copy(c.as).multiplyScalar((c.ai+this.flash)/Math.PI);U.uTopC.value.copy(c.top);U.uHorC.value.copy(c.hor);u.uTop.value.copy(c.top);u.uHor.value.copy(c.hor);u.uSunC.value.copy(c.sun);u.uFlash.value=this.flash;
-    if(this.L){const L=this.L,out=!this.realm;L.shadeStep(out);L.skyStep(u.uCloud.value,out);U.uCl.value.set(u.uCloud.value,U.uTime.value*.00011*1,U.uTime.value*.00006,(1-this.nightAmt*.6)*(1-clamp(this.weather*1.6-.5)));const Lm=c.ag;u.uGround.value.copy(Lm).multiplyScalar(.35*Math.min(1.4,.25+c.si*.25));const key=(this.realm||Math.round(this.time*5)+'/'+Math.round(this.weather*4));if(this.envOn!==false)L.env(this.scene,this.dome,this.mat,key,dt);this.scene.environmentIntensity=this.realm=='dungeon'?.8:.62}
+    if(this.L){const L=this.L,out=!this.realm;L.shadeStep(out);L.skyStep(u.uCloud.value,out||this.realm=='sea');U.uCl.value.set(u.uCloud.value,U.uTime.value*.00011*1,U.uTime.value*.00006,(1-this.nightAmt*.6)*(1-clamp(this.weather*1.6-.5)));const Lm=c.ag;u.uGround.value.copy(Lm).multiplyScalar(.35*Math.min(1.4,.25+c.si*.25));const key=(this.realm?this.realm+(REALMS[this.realm].key||''):Math.round(this.time*5)+'/'+Math.round(this.weather*4));if(this.envOn!==false)L.env(this.scene,this.dome,this.mat,key,dt);this.scene.environmentIntensity=this.realm=='dungeon'?.8:.62}
     this.sun.color.copy(c.sun);this.sun.intensity=c.si+this.flash*3;this.hemi.color.copy(c.as);this.hemi.groundColor.copy(c.ag);this.hemi.intensity=c.ai+this.flash;this.sun.visible=c.si>.01;
     const tx=this.range*2/this.sun.shadow.mapSize.x,f=V3().copy(focus);if(camDir)f.addScaledVector(camDir,this.range*.45);f.x=Math.round(f.x/tx/4)*tx*4;f.z=Math.round(f.z/tx/4)*tx*4;f.y=Math.round(f.y);U.uShN.value.set(f.x,f.z,this.range,0);this.sun.target.position.copy(f);this.sun.position.copy(f).addScaledVector(U.uSunDir.value,210);this.sun.target.updateMatrixWorld()}
 }

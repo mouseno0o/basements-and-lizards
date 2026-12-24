@@ -52,16 +52,30 @@ vec3 swell(vec2 p,float dep,float r){float ice=1.-smoothstep(uIce.z*.8,uIce.z,le
 // the same swell worked out here, for whatever floats on it
 const wh=(px,pz,L,a,vx,vy,t)=>{const c=Math.cos(a),s=Math.sin(a),n=256;let u=((c*px+s*pz-vx*t)/L*n-.5)%n,v=((c*pz-s*px-vy*t)/L*n-.5)%n;if(u<0)u+=n;if(v<0)v+=n;const i=u|0,j=v|0,f=u-i,g=v-j,i1=(i+1)%n,j1=(j+1)%n;return lerp(lerp(WH[j%n*n+i%n],WH[j%n*n+i1],f),lerp(WH[j1*n+i%n],WH[j1*n+i1],f),g)-.4};
 export function swellAt(x,z,dep,D=0){if(!WH||dep<=0)return 0;const t=U.uTime.value,op=smooth(1.5,15,dep),k=1+.7*(U.uWind.value-.55);return (wh(x,z,49,.35,2.5,0,t)*(.07+.75*op)*k*smooth(0,1.6,dep)+wh(x+17,z+17,19,1.75,1.6,.2,t)*(.045+.3*op)*k*smooth(0,1,dep))*(1-smooth(150,420,D))}
-export function makeWater(T,opt={}){waveTex();const geo=opt.geo,sea=!geo;const u={...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),tH:{value:T.tH},tC:{value:T.tC},uSize:{value:new THREE.Vector2(T.size,T.res)},tWv:{value:waveTex()},tFo:{value:foamTex()},tFl:{value:sea?T.flow??=flowTex(T.size):null},uIce:{value:new THREE.Vector4(9e9,0,1,0)},uHole:{value:new THREE.Vector3(0,0,-1)}};
-  const m=new THREE.ShaderMaterial({side:geo?THREE.DoubleSide:THREE.FrontSide,transparent:true,depthWrite:true,fog:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneMinusSrcAlphaFactor,uniforms:u,
-    vertexShader:`${HEIGHT_GLSL}\nuniform float uTime,uWind;uniform vec4 uIce;\n#define WT(t,q,l) textureLod(t,q,l)\n${WAVE()}\nvarying vec3 vP,vFogW;varying float vH;${geo?'attribute vec4 aF;attribute vec3 aD;varying vec4 vF;varying vec3 vD;':''}
+export function makeWater(T,opt={}){waveTex();const geo=opt.geo,sea=!geo,voy=opt.voy;const u={...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),tH:{value:T.tH},tC:{value:T.tC},uSize:{value:new THREE.Vector2(T.size,T.res)},tWv:{value:waveTex()},tFo:{value:foamTex()},tFl:{value:sea&&!voy?T.flow??=flowTex(T.size):null},uIce:{value:new THREE.Vector4(9e9,0,1,0)},uHole:{value:new THREE.Vector3(0,0,-1)},...voy};
+  const m=new THREE.ShaderMaterial({defines:voy?{VOY:1}:{},side:geo?THREE.DoubleSide:THREE.FrontSide,transparent:true,depthWrite:true,fog:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneMinusSrcAlphaFactor,uniforms:u,
+    vertexShader:`${HEIGHT_GLSL}\nuniform float uTime,uWind;uniform vec4 uIce;\n#define WT(t,q,l) textureLod(t,q,l)\n${WAVE()}\nvarying vec3 vP,vFogW;varying float vH;
+#ifdef VOY
+uniform vec2 uOff;uniform vec3 uTilt;uniform float uRough;
+#endif
+${geo?'attribute vec4 aF;attribute vec3 aD;varying vec4 vF;varying vec3 vD;':''}
 void main(){vec3 w=position;float D;vH=0.;
 ${geo?`vF=aF;vD=aD;D=distance(w,cameraPosition);float ww=smoothstep(.1,.7,aF.z);vec2 q=vec2((aF.y-uTime)*.9,aF.x*aF.w);float sp=step(.01,dot(aD.xy,aD.xy));if(sp>.5){float a=textureLod(tWv,q/3.1,0.).z,b=textureLod(tWv,q.yx/1.7+.3,0.).z;vH=(a+b*.6-.6);w.y+=vH*(.05+.2*ww)*(1.-aF.x*aF.x*.7);if(aD.z<.01&&aF.z>.1)w.y=max(w.y,hAt(w.xz)+.14*(1.-aF.x*aF.x)*step(abs(aF.x),.7));}`
-:`w.xz+=cameraPosition.xz;D=length(position.xz);float gh=abs(w.x)<uSize.x*.5&&abs(w.z)<uSize.x*.5?hAt(w.xz):-30.;vec3 s=swell(w.xz,-gh,D);vH=s.z*(1.-smoothstep(150.,420.,D));w.y=vH;`}
+:`w.xz+=cameraPosition.xz;D=length(position.xz);float gh=abs(w.x)<uSize.x*.5&&abs(w.z)<uSize.x*.5?hAt(w.xz):-30.;
+#ifdef VOY
+vec3 s=swell(w.xz+uOff,30.,D)*uRough;vH=s.z*(1.-smoothstep(300.,900.,D));w.y=vH;vH/=uRough;w.y+=dot(w.xz,uTilt.xy)+uTilt.z;
+#else
+vec3 s=swell(w.xz,-gh,D);vH=s.z*(1.-smoothstep(150.,420.,D));w.y=vH;
+#endif
+`}
  vP=w;vFogW=w;
  // far off the land is drawn in bigger pieces than the water knows about: lean towards the eye a little, so that it never sinks into them
  vec3 e=cameraPosition+(w-cameraPosition)*(1.-${geo?'.016*smoothstep(50.,220.,D)':'.003*smoothstep(200.,900.,D)'});gl_Position=projectionMatrix*viewMatrix*vec4(e,1.);}`,
     fragmentShader:`${HEIGHT_GLSL}\nuniform vec3 uSunC,uSunL,uAmbL,uTopC,uHorC;uniform float uTime,uWind,uSkyK;uniform vec4 uIce;uniform vec3 uHole;uniform sampler2D tC,tSky,tSky2,tFo,tFl;varying vec3 vP;varying float vH;${geo?'varying vec4 vF;varying vec3 vD;':''}
+#ifdef VOY
+uniform vec2 uOff;uniform vec3 uTilt;uniform float uRough,uGo;
+float hullW(float z){return z<0.?6.8*(1.-.5*pow(-z,3.3)):6.8*max(0.,1.-pow(z,2.7));}
+#endif
 #define WT(t,q,l) texture2D(t,q)
 float cov(float n,float m){return smoothstep(1.-m,1.32-m,n);}float wide(float n,float k){return (n-.5)*k+.5;}
 ${WAVE()}
@@ -69,7 +83,11 @@ ${WAVE()}
  vec3 skyAt(vec3 d){d.y=max(d.y,.004);vec3 c=mix(uHorC,uTopC,pow(smoothstep(-.02,.75,d.y),.52));vec2 q=d.xz/(1.+d.y)*.5+.5;vec4 cl=mix(texture2D(tSky,q),texture2D(tSky2,q),uSkyK);return c*cl.a+uSunC*(cl.r*1.5)+mix(uTopC,uHorC,.45)*cl.g+uSunC*pow(max(dot(d,uSunDir),0.),8.)*.22;}
  void main(){vec2 p=vP.xz;float gh=abs(p.x)<uSize.x*.5&&abs(p.y)<uSize.x*.5?hAt(p):-30.;float dep=vP.y-gh;${geo?'float fre=vD.z;if(fre>.01)dep=mix(dep,.35,fre);':'float fre=0.;'}
   ${geo?'dep=mix(min(max(dep,.13*smoothstep(.1,.3,vF.z)*(1.-vF.x*vF.x)),(1.-abs(vF.x))*vF.w*.45),dep,max(fre,1.-step(.01,dot(vD.xy,vD.xy))));':''}
-  if(dep<-.03||length(p-uHole.xy)<uHole.z)discard;vec3 V=cameraPosition-vP;float D=length(V);V/=D;float t=uTime,n1=1.-smoothstep(18.,95.,D),n2=1.-smoothstep(6.,38.,D);
+  if(dep<-.03||length(p-uHole.xy)<uHole.z)discard;
+#ifdef VOY
+p+=uOff;dep=30.;
+#endif
+vec3 V=cameraPosition-vP;float D=length(V);V/=D;float t=uTime,n1=1.-smoothstep(18.,95.,D),n2=1.-smoothstep(6.,38.,D);
   float foam=0.,run=0.,calm=1.;vec2 g=vec2(0.);vec3 body;vec4 br=texture2D(tFo,p*.017+t*.0016);
 ${geo?`  // running water: everything is measured along the stream, in the time it takes to get there, so ripples hurry where it falls
   float sl=vF.z,ww=smoothstep(.1,.85,sl)*(1.-.22*fre),mv=step(.01,dot(vD.xy,vD.xy));
@@ -81,6 +99,10 @@ ${geo?`  // running water: everything is measured along the stream, in the time 
   body=vec3(.036,.056,.042);float k=1.25;`
 :`  vec4 fl=abs(p.x)<uSize.x*.5&&abs(p.y)<uSize.x*.5?texture2D(tFl,p/uSize.x+.5):vec4(.5,.5,0.,0.);vec2 fv=(fl.xy-.5)*4.;float rv=fl.b;
   g=swell(p,dep,0.).xy*(1.-.55*smoothstep(120.,900.,D));
+#ifdef VOY
+g*=uRough;
+#endif
+
   if(rv>.01){ // a river: two copies of the surface carried downstream by turns, one fading in while the other starts again
    const float TT=2.6;float ph=t/TT+br.a*.45,a0=fract(ph),a1=fract(ph+.5),w=abs(1.-2.*a0);vec2 dn=normalize(fv+1e-4),pp=vec2(-dn.y,dn.x),p0=p-fv*(a0-.5)*TT*1.3,p1=p-fv*(a1-.5)*TT*1.3+vec2(5.3,2.7);float sp=length(fv);
    vec2 gg=mix(wl(p0,6.1,.9,vec2(0.),0.).xy,wl(p1,6.1,.9,vec2(0.),0.).xy,w)*.1*n1+mix(wl(p0,1.9,2.3,vec2(0.),0.).xy,wl(p1,1.9,2.3,vec2(0.),0.).xy,w)*.036*n2;g+=gg*rv*(.45+.75*sp)*(1.+2.2*fl.a);
@@ -92,6 +114,14 @@ ${geo?`  // running water: everything is measured along the stream, in the time 
   {float sw=sin(t*.62+br.a*9.+p.x*.03)*.5+.5,e=dep-.04-sw*.22;float lc=texture2D(tFo,p*.3+g*.6-vec2(0.,t*.012)).r,fz=texture2D(tFo,p*.13+t*.004).b;float ln=(1.-smoothstep(.0,.1,abs(e)))*.8+(1.-smoothstep(.0,.42,abs(e+.05)))*.35;foam=max(foam,smoothstep(.62,1.15,ln*(.45+lc*.6)+fz*.42)*.75*(1.-smoothstep(90.,240.,D))*mix(1.,.45,rv));}
   // white horses, out where it is deep and blowing
   float cr=smoothstep(.2,.42,vH)*smoothstep(4.,12.,dep)*smoothstep(.75,1.3,uWind);foam=max(foam,cr*smoothstep(.35,.7,texture2D(tFo,p*.16).r)*.8);
+#ifdef VOY
+{vec2 s=vP.xz;float z=s.y/23.,ax=abs(s.x),d=abs(z)<1.05?ax-hullW(clamp(z,-1.,1.)):99.;vec4 a1=texture2D(tFo,p*.21),a2=texture2D(tFo,p*.055+.3);float fr1=a1.b*.5+a2.b*.5;
+ float skirt=smoothstep(mix(.7,2.6,uGo*smoothstep(-.2,.9,z)),-.1,d)*(.35+.65*uGo);
+ float back=-s.y-21.,wk=back>0.?smoothstep(6.4+back*.09,4.+back*.05,ax)*exp(-back*.012)*uGo:0.;
+ float arm=22.-s.y,ln=ax-1.5-arm*.36,va=arm>0.?smoothstep(2.6+arm*.03,0.,abs(ln))*exp(-arm*.02)*uGo*.75:0.;
+ float k=max(skirt,max(wk*.85,va));foam=max(foam,smoothstep(.98-k*.85,1.25-k*.55,fr1+a1.r*.25)*min(1.,k*1.8)*(.6+.4*a1.g));}
+#endif
+
   body=mix(mix(vec3(.05,.125,.115),vec3(.012,.046,.06),smoothstep(.8,9.,dep)),vec3(.032,.058,.046),rv*.85);body+=vec3(.02,.07,.06)*clamp(vH*1.6,0.,1.)*(1.-rv);float k=mix(.62,.85,rv);`}
   g*=1.-.35*smoothstep(200.,1200.,D);body*=clamp(1.-dot(g,uSunDir.xz)*2.6*(1.-smoothstep(30.,140.,D)),.45,1.8);vec3 N=normalize(vec3(-g.x,1.,-g.y));float nv=max(dot(N,V),0.),fr=.02+.98*pow(1.-nv,5.);fr*=mix(1.,.72,smoothstep(40.,500.,D));
   float sh=landShade(vP+vec3(0.,2.8,0.),0.);vec3 E=uAmbL+uSunL*sh*max(uSunDir.y,0.);
@@ -101,14 +131,20 @@ ${geo?`  // running water: everything is measured along the stream, in the time 
   // the mirror: walk the reflected ray over the land
   vec3 R=reflect(-V,N);R.y=abs(R.y);vec3 rc=skyAt(R);
   {float s=${geo?'1.2':'3.'},d=0.,hit=0.;vec3 hc=vec3(0.);vec3 r=normalize(vec3(R.x,max(R.y,.015),R.z));for(int i=0;i<${geo?8:15};i++){d+=s;s*=${geo?'1.5':'1.34'};vec3 q=vP+r*d;if(abs(q.x)>uSize.x*.5||abs(q.z)>uSize.x*.5)break;float h=hAt(q.xz);float tr=clamp((texture2D(tShade,q.xz/uShade.x+.5).g-texture2D(tShade,q.xz/uShade.x+.5).r)*.8,0.,9.)*step(.5,uShade.y);if(q.y<h+tr){vec3 kk=texture2D(tC,q.xz/uSize.x+.5).rgb;hc=mix(kk,vec3(.035,.06,.022),step(h,q.y))*(uAmbL+uSunL*.55*max(uSunDir.y,0.));hc=applyFog(hc,q);hit=1.;break;}}rc=mix(rc,hc,hit*.92);}
+#ifdef VOY
+{ // the ship, standing on her head
+ vec3 r=vec3(R.x,max(R.y,.02),R.z),lo=(vec3(-6.4,-2.,-21.5)-vP)/r,hi=(vec3(6.4,4.6,21.5)-vP)/r,a=min(lo,hi),b=max(lo,hi);float n=max(max(a.x,a.y),a.z),f=min(min(b.x,b.y),b.z);if(f>max(n,0.)){vec3 q=vP+r*max(n,0.);rc=mix(rc,vec3(.09,.055,.03)*(uAmbL+uSunL*.4)*(.6+.4*step(.5,fract(q.y*1.7))),.9);}
+ lo=(vec3(-7.5,11.5,-1.)-vP)/r;hi=(vec3(7.5,27.,3.)-vP)/r;a=min(lo,hi);b=max(lo,hi);n=max(max(a.x,a.y),a.z);f=min(min(b.x,b.y),b.z);if(f>max(n,0.))rc=mix(rc,vec3(.5,.46,.38)*(uAmbL+uSunL*.5),.6);}
+#endif
+
   C=mix(C,rc,fr);a=mix(a,1.,fr);
   vec3 Hh=normalize(V+uSunDir);float sp=pow(max(dot(N,Hh),0.),mix(700.,140.,smoothstep(15.,300.,D)));C+=uSunL*sp*mix(7.,1.5,smoothstep(15.,300.,D))*sh*step(.02,uSunDir.y);
   foam=clamp(foam,0.,1.);C=mix(C,vec3(.62,.68,.70)*(.72+.4*texture2D(tFo,p*.9+vP.y).g)*E*1.1,foam*.86);a=mix(a,1.,foam*.86);
   float ic=${geo?'0.':'(1.-smoothstep(uIce.z*.86,uIce.z,length(p-uIce.xy)+br.b*14.))*uIce.w'};if(ic>.01){float q1=texture2D(tNz,p*.0117).r*1.25-.12,q2=texture2D(tNz,p*.0046+.37).r*1.25-.12;float ck=smoothstep(.05,.0,abs(q1-.5))+smoothstep(.035,.0,abs(q2-.5));float fz=texture2D(tNz,p*.025).r*1.25-.12;vec3 I=mix(vec3(.26,.46,.56),vec3(.86,.93,.96),smoothstep(.35,.8,fz)*.75+ck*.4)*E*1.1;I=mix(I,skyAt(reflect(-V,normalize(vec3(-g.x*.12,1.,-g.y*.12)))),fr*.7+.06);I+=uSunL*pow(max(dot(vec3(0.,1.,0.),Hh),0.),400.)*.8*sh;C=mix(C,I,ic);a=mix(a,.98,ic);}
   float ed=smoothstep(.0,.07,dep);${geo?'ed*=mix(1.,smoothstep(1.,.72,abs(vF.x)+(texture2D(tFo,vec2(vF.y-t,vF.x)*.4).b-.5)*.3),fre);':''}
   C=applyFog(C/max(a,.01),vP)*a;gl_FragColor=vec4(C,a)*ed;}`});
-  m.onBeforeCompile=sh=>{baseUniforms(sh);Object.assign(sh.uniforms,{tSky:U.tSky,tSky2:U.tSky2,uSkyK:U.uSkyK,uTopC:U.uTopC,uHorC:U.uHorC,uSunC:U.uSunC,uSunL:U.uSunL,uAmbL:U.uAmbL})};m.customProgramCacheKey=()=>sea?'sea':'brook';
-  const w=new THREE.Mesh(sea?rings(T.size*1.2):geo,opt.mat||m);w.frustumCulled=!sea;w.renderOrder=sea?2:3;return w}
+  m.onBeforeCompile=sh=>{baseUniforms(sh);Object.assign(sh.uniforms,{tSky:U.tSky,tSky2:U.tSky2,uSkyK:U.uSkyK,uTopC:U.uTopC,uHorC:U.uHorC,uSunC:U.uSunC,uSunL:U.uSunL,uAmbL:U.uAmbL})};m.customProgramCacheKey=()=>voy?'voy':sea?'sea':'brook';
+  const w=new THREE.Mesh(sea?rings(opt.R||T.size*1.2):geo,opt.mat||m);w.frustumCulled=!sea;w.renderOrder=sea?2:3;return w}
 
 // ---- where it comes from --------------------------------------------------------------------------------------------
 // a mouth in the rock with water running out of it. Local z runs downstream, the water lands at 0,0,0. k: how big

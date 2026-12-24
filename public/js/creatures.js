@@ -14,7 +14,7 @@ export function hideMats(){const t=canvasTex(256,256,(c,w,h)=>{c.fillStyle='#8a8
 #include <opaque_fragment>`)})}
 
 // ---- a small skinned-mesh kit. All bones start unrotated, so animation is just local angles.
-class Kit{
+export class Kit{
   constructor(bones){this.def=bones;this.names=Object.keys(bones);this.i=Object.fromEntries(this.names.map((n,i)=>[n,i]));this.out={}}
   p(n){return V3(bones_(this.def,n))}
   push(mat,g,wf){const n=g.attributes.position.count,I=new Uint16Array(n*4),W=new Float32Array(n*4),p=g.attributes.position,v=V3();for(let i=0;i<n;i++){v.fromBufferAttribute(p,i);const w=wf(v,i);let s=0,k=0;for(const [b,x] of w)if(x>0&&k<4){I[i*4+k]=this.i[b];W[i*4+k]=x;s+=x;k++}for(let j=0;j<k;j++)W[i*4+j]/=s}g.setAttribute('skinIndex',new THREE.BufferAttribute(I,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(W,4));(this.out[mat]??=[]).push(g)}

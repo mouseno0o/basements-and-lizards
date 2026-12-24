@@ -17,8 +17,8 @@ export function barkMat(k,tint='#ffffff'){const m=new THREE.MeshLambertMaterial(
    float up=smoothstep(2.6,.0,vHt+(q.x-.5)*2.);vec3 mossC=vec3(.12,.17,.045)*(.7+q.z*.7);diffuseColor.rgb=mix(diffuseColor.rgb*ao,mossC,up*smoothstep(.45,.75,q.z*.6+(1.-q.y)*.55)*.62);}`)})}
 // leaves: lit as one soft crown, glowing where the sun is behind them, keeping their fullness far away
 export function foliage(m,key='fol',o={}){m.side=THREE.DoubleSide;m.transparent=false;m.alphaTest=o.cut||.42;m.alphaToCoverage=true;m.vertexColors=true;return patch(m,key,sh=>{
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime,uWind;').replace('#include <begin_vertex>','#include <begin_vertex>\n'+WIND+`float fl=sin(uTime*3.3+position.x*2.1+position.z*1.7+ip.x)+.6*sin(uTime*5.7+position.y*3.1+ip.z);transformed+=vec3(.018,.012,.016)*fl*min(hh,3.)*.45*gst*uWind;}\n#endif`);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime,uWind;').replace('#include <begin_vertex>',o.sway||'#include <begin_vertex>\n'+WIND+`float fl=sin(uTime*3.3+position.x*2.1+position.z*1.7+ip.x)+.6*sin(uTime*5.7+position.y*3.1+ip.z);transformed+=vec3(.018,.012,.016)*fl*min(hh,3.)*.45*gst*uWind;}\n#endif`);
+  o.extra?.(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
 {float cd=length(vViewPosition);if(cd<3.4&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(1.5,3.4,cd))discard;}`)
   .replace('#include <map_fragment>',`#include <map_fragment>\n{vec2 dx=dFdx(vMapUv)*512.,dy=dFdy(vMapUv)*512.;float ml=.5*log2(max(dot(dx,dx),dot(dy,dy))+1e-6);diffuseColor.a*=1.+clamp(ml,0.,5.)*.27;}`)
   .replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
